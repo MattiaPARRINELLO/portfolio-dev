@@ -2339,8 +2339,22 @@ html:has(dialog[open]) .curseur {
 
   ::view-transition-group(titre-backstage),
   ::view-transition-group(titre-gymshark) {
-    animation-duration: 0.55s;
-    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  ::view-transition-old(titre-backstage),
+  ::view-transition-old(titre-gymshark) {
+    display: none;
+  }
+
+  ::view-transition-new(titre-backstage),
+  ::view-transition-new(titre-gymshark) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+    animation: none;
   }
 
   ::view-transition-old(root),
