@@ -52,7 +52,16 @@
       crossorigin
     />
     <link rel="preload" href="/assets/photos/hero-concert.webp" as="image" />
-    <link rel="stylesheet" href="styles.css?v=20261215k" />
+    <script>
+      // L'ouverture ne joue qu'une fois par session, et jamais en mouvement réduit
+      try {
+        if (!sessionStorage.getItem('ouverture') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('ouverture-en-cours');
+          setTimeout(() => document.documentElement.classList.remove('ouverture-en-cours'), 9000);
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="styles.css?v=20261215n" />
     <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
@@ -105,6 +114,11 @@
   <body>
     <a class="skip-link" href="#main">Aller au contenu</a>
 
+    <!-- Ouverture 3D : la régie s'éveille, une fois par session -->
+    <div class="ouverture" id="ouverture" aria-hidden="true">
+      <canvas class="ouverture__canvas"></canvas>
+    </div>
+
     <canvas class="room" aria-hidden="true"></canvas>
 
     <!-- ═══════════════ AFFICHE ═══════════════ -->
@@ -142,7 +156,7 @@
       </div>
 
       <div class="poster__foot">
-        <p class="poster__tag">Setlist 2027 · 5 morceaux · un rappel</p>
+        <p class="poster__tag" data-brouille="vague">Setlist 2027 · 5 morceaux · un rappel</p>
         <ol class="setlist">
           <li><a href="#top"><span class="setlist__time">21:00</span> Ouverture</a></li>
           <li><a href="#pass"><span class="setlist__time">21:02</span> Le pass</a></li>
@@ -280,49 +294,49 @@
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--main">main</span>
                   <span class="journal__year">2027</span>
-                  <span class="journal__hash">a41f0e2</span>
+                  <span class="journal__hash" data-brouille="scintille">a41f0e2</span>
                   <span class="journal__msg">Alternance, recherche ouverte</span>
                 </li>
                 <li class="journal__row" data-branch="main">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--main">main</span>
                   <span class="journal__year">2026</span>
-                  <span class="journal__hash">8c2b7d1</span>
+                  <span class="journal__hash" data-brouille="scintille">8c2b7d1</span>
                   <span class="journal__msg">Portfolio photo, premières accréditations</span>
                 </li>
                 <li class="journal__row" data-branch="perso">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--perso">perso</span>
                   <span class="journal__year">2026</span>
-                  <span class="journal__hash">d90e4aa</span>
+                  <span class="journal__hash" data-brouille="scintille">d90e4aa</span>
                   <span class="journal__msg">Backstage, de l'idée à la production</span>
                 </li>
                 <li class="journal__row" data-branch="ecole">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--ecole">ecole</span>
                   <span class="journal__year">2026</span>
-                  <span class="journal__hash">3f5c118</span>
+                  <span class="journal__hash" data-brouille="scintille">3f5c118</span>
                   <span class="journal__msg">Gymshark-Sync, assistant sur LLM local</span>
                 </li>
                 <li class="journal__row" data-branch="main">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--main">main</span>
                   <span class="journal__year">2025</span>
-                  <span class="journal__hash">b71a6c9</span>
+                  <span class="journal__hash" data-brouille="scintille">b71a6c9</span>
                   <span class="journal__msg">Sup de Vinci, bachelor informatique</span>
                 </li>
                 <li class="journal__row" data-branch="main">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--main">main</span>
                   <span class="journal__year">2023</span>
-                  <span class="journal__hash">e02d3f5</span>
+                  <span class="journal__hash" data-brouille="scintille">e02d3f5</span>
                   <span class="journal__msg">INOVSHOP Group, stages développeur</span>
                 </li>
                 <li class="journal__row" data-branch="perso">
                   <span class="journal__graph" aria-hidden="true"><span class="journal__dot"></span></span>
                   <span class="journal__ref journal__ref--perso">perso</span>
                   <span class="journal__year">2020</span>
-                  <span class="journal__hash">1ad9c07</span>
+                  <span class="journal__hash" data-brouille="scintille">1ad9c07</span>
                   <span class="journal__msg">Premier programme, premier bot Discord</span>
                 </li>
                 <li class="journal__row journal__row--head" data-branch="head">
@@ -519,9 +533,10 @@
     <script src="/vendor/gsap.min.js"></script>
     <script src="/vendor/ScrollTrigger.min.js"></script>
     <script src="beams.js?v=20261119f" defer></script>
-    <script src="main.js?v=20261119g"></script>
+    <script src="main.js?v=20261215c"></script>
     <script src="/footer.js?v=20261215b"></script>
     <script src="curseur.js?v=20261215j"></script>
+    <script type="module" src="/ouverture.js?v=20261215f"></script>
     <script type="module" src="pass3d.js"></script>
   </body>
 </html>

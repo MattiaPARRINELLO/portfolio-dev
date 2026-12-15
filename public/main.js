@@ -197,6 +197,118 @@ function initMotion() {
   });
 }
 
+/* ── Brouillage : des lettres changent puis se résolvent ── */
+function initBrouillage() {
+  if (reduceMotion.matches) return;
+
+  const GLYPHES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?/<>{}[]$@';
+  const hasard = (min, max) => min + Math.random() * (max - min);
+  const glyphe = () => GLYPHES[Math.floor(Math.random() * GLYPHES.length)];
+  const cibles = [...document.querySelectorAll('[data-brouille]')];
+  if (!cibles.length) return;
+
+  const jeux = cibles.map((el) => {
+    const texte = el.textContent ?? '';
+    const lecture = document.createElement('span');
+    lecture.className = 'sr-only';
+    lecture.textContent = texte;
+
+    const anime = document.createElement('span');
+    anime.setAttribute('aria-hidden', 'true');
+    const lettres = [];
+
+    texte.split(/(\s+)/).forEach((mot) => {
+      if (!mot) return;
+      if (/^\s+$/.test(mot)) {
+        anime.append(mot);
+        return;
+      }
+      const bloc = document.createElement('span');
+      bloc.style.whiteSpace = 'nowrap';
+      for (const caractere of mot) {
+        const lettre = document.createElement('span');
+        lettre.className = 'brouille__lettre';
+        lettre.textContent = caractere;
+        bloc.append(lettre);
+        lettres.push({ el: lettre, origine: caractere, minuteur: 0 });
+      }
+      anime.append(bloc);
+    });
+
+    el.replaceChildren(lecture, anime);
+    return { el, mode: el.dataset.brouille, lettres };
+  });
+
+  /* La largeur de chaque lettre est figée pour que rien ne bouge à l'écran */
+  const reposer = (lettres) => {
+    for (const lettre of lettres) {
+      clearTimeout(lettre.minuteur);
+      lettre.el.textContent = lettre.origine;
+      delete lettre.el.dataset.enCours;
+      lettre.el.style.width = '';
+    }
+    for (const lettre of lettres) {
+      lettre.el.style.width = `${lettre.el.getBoundingClientRect().width}px`;
+    }
+  };
+
+  jeux.forEach((jeu) => reposer(jeu.lettres));
+  document.fonts?.ready.then(() => jeux.forEach((jeu) => reposer(jeu.lettres)));
+
+  const animer = (lettre, delai, ticks) => {
+    clearTimeout(lettre.minuteur);
+    let restant = ticks;
+    const suite = () => {
+      if (restant-- <= 0) {
+        lettre.el.textContent = lettre.origine;
+        delete lettre.el.dataset.enCours;
+        return;
+      }
+      lettre.el.dataset.enCours = '';
+      lettre.el.textContent = glyphe();
+      lettre.minuteur = window.setTimeout(suite, 45);
+    };
+    lettre.minuteur = window.setTimeout(suite, delai);
+  };
+
+  const scintiller = (lettres) => {
+    const boucle = () => {
+      if (!document.hidden) {
+        const compte = Math.max(1, Math.round(hasard(1, 3)));
+        for (let i = 0; i < compte; i++) {
+          const lettre = lettres[Math.floor(Math.random() * lettres.length)];
+          animer(lettre, hasard(0, 260), Math.round(hasard(5, 12)));
+        }
+      }
+      window.setTimeout(boucle, hasard(2600, 6500));
+    };
+    window.setTimeout(boucle, hasard(1400, 2600));
+  };
+
+  const menerVague = (lettres) => {
+    const boucle = () => {
+      if (!document.hidden) {
+        lettres.forEach((lettre, index) => {
+          animer(lettre, index * 32, Math.round(hasard(6, 10)));
+        });
+      }
+      window.setTimeout(boucle, hasard(14000, 26000));
+    };
+    window.setTimeout(boucle, hasard(3500, 6000));
+  };
+
+  jeux.forEach((jeu) => {
+    if (jeu.mode === 'vague') menerVague(jeu.lettres);
+    else scintiller(jeu.lettres);
+  });
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => jeux.forEach((jeu) => reposer(jeu.lettres)), 200);
+  });
+}
+
 /* ── Photos : la fiche de chaque image dans une feuille ── */
 function initPhotos() {
   const dialog = document.getElementById('photo-sheet');
@@ -287,6 +399,7 @@ function initContactForm() {
 
 function init() {
   initMotion();
+  initBrouillage();
   initPhotos();
   initContactForm();
 }
