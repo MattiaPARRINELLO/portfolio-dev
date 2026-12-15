@@ -8,7 +8,8 @@
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const PAD = 4;
+  const PAD_X = 8;
+  const PAD_Y = 6;
   const SIZES = { repos: [14, 14], voir: [96, 96] };
   const TEXT_ZONES = 'p, li, dd, dt, h1, h2, h3, figcaption';
   const root = document.documentElement;
@@ -95,12 +96,10 @@
 
     if (mode === 'cadre' && (range || target)) {
       const rect = range ? range.getBoundingClientRect() : target.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      x = centerX + (pointerX - centerX) * 0.05;
-      y = centerY + (pointerY - centerY) * 0.05;
-      width = rect.width + PAD * 2;
-      height = rect.height + PAD * 2;
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+      width = rect.width + PAD_X * 2;
+      height = rect.height + PAD_Y * 2;
     } else if (mode === 'texte') {
       width = 3;
       height = textHeight;
