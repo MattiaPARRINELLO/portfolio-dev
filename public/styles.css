@@ -2323,6 +2323,26 @@ html:has(dialog[open]) .curseur {
     view-transition-name: bar;
   }
 
+  .set__item:has(.set__media[href="/projets/backstage"]) .set__name,
+  .projet:has(.projet__media[href="/projets/backstage"]) .projet__name,
+  .project[data-projet="backstage"] .project__title {
+    view-transition-name: titre-backstage;
+    width: fit-content;
+  }
+
+  .set__item:has(.set__media[href="/projets/gymshark-sync"]) .set__name,
+  .projet:has(.projet__media[href="/projets/gymshark-sync"]) .projet__name,
+  .project[data-projet="gymshark-sync"] .project__title {
+    view-transition-name: titre-gymshark;
+    width: fit-content;
+  }
+
+  ::view-transition-group(titre-backstage),
+  ::view-transition-group(titre-gymshark) {
+    animation-duration: 0.55s;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.42s;
