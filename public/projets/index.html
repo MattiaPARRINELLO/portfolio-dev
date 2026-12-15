@@ -54,7 +54,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/styles.css?v=20261123b" />
+    <link rel="stylesheet" href="/styles.css?v=20261215a" />
 
     <script type="application/ld+json">
       {
@@ -194,21 +194,84 @@
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="footer__id">
-        <p>Mattia Parrinello, développeur full-stack</p>
+    <footer class="cinema-footer" id="pied" data-footer>
+      <div class="cinema-footer__panel">
+        <div class="cinema-footer__aurora" aria-hidden="true"></div>
+        <div class="cinema-footer__grid" aria-hidden="true"></div>
+        <div class="cinema-footer__giant" data-footer-giant aria-hidden="true">MATTIA</div>
+
+        <div class="cinema-footer__marquee" aria-hidden="true">
+          <div class="cinema-footer__marquee-track">
+            <span class="cinema-footer__marquee-group">
+              <span>Développeur full-stack</span><span class="cinema-footer__star">✦</span>
+              <span>JS / TypeScript</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+              <span>Alternance septembre 2027</span><span class="cinema-footer__star">✦</span>
+              <span>Backstage</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+              <span>Photographie de concert</span><span class="cinema-footer__star">✦</span>
+              <span>Paris</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+            </span>
+            <span class="cinema-footer__marquee-group">
+              <span>Développeur full-stack</span><span class="cinema-footer__star">✦</span>
+              <span>JS / TypeScript</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+              <span>Alternance septembre 2027</span><span class="cinema-footer__star">✦</span>
+              <span>Backstage</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+              <span>Photographie de concert</span><span class="cinema-footer__star">✦</span>
+              <span>Paris</span><span class="cinema-footer__star cinema-footer__star--alt">✦</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="cinema-footer__main">
+          <h2 class="cinema-footer__title" data-footer-heading>On travaille ensemble ?</h2>
+          <p class="cinema-footer__lead" data-footer-lead>Alternance à partir de septembre 2027. Je réponds sous 24 heures.</p>
+
+          <div class="cinema-footer__actions" data-footer-links>
+            <div class="cinema-footer__row">
+              <a class="cinema-footer__pill cinema-footer__pill--lg" href="/#rappel" data-magnetic>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                Écrire un message
+              </a>
+              <a class="cinema-footer__pill cinema-footer__pill--lg" href="/projets" data-magnetic>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                Voir les projets
+              </a>
+              <a class="cinema-footer__pill cinema-footer__pill--lg" href="/cv-alternance" download data-magnetic>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                Le CV, une page
+              </a>
+            </div>
+
+            <nav class="cinema-footer__row cinema-footer__links" aria-label="Liens du pied de page">
+              <a class="cinema-footer__pill" href="/" data-magnetic>Accueil</a>
+              <a class="cinema-footer__pill" href="/projets" data-magnetic>Tous les projets</a>
+              <a class="cinema-footer__pill" href="/projets/backstage" data-magnetic>Backstage</a>
+              <a class="cinema-footer__pill" href="/projets/gymshark-sync" data-magnetic>Gymshark-Sync</a>
+              <a class="cinema-footer__pill" href="/#journal" data-magnetic>Le journal</a>
+              <a class="cinema-footer__pill" href="/#projections" data-magnetic>Photos</a>
+              <a class="cinema-footer__pill" href="/#rappel" data-magnetic>Contact</a>
+            </nav>
+          </div>
+        </div>
+
+        <div class="cinema-footer__bottom">
+          <p class="cinema-footer__copy">© 2026 Mattia Parrinello. Photographies : Mattia Parrinello.</p>
+          <div class="cinema-footer__badge">
+            <span>Fait avec</span>
+            <span class="cinema-footer__heart" aria-hidden="true">❤</span>
+            <span>par</span>
+            <span class="cinema-footer__name">Mattia</span>
+          </div>
+          <button class="cinema-footer__top" type="button" data-footer-top aria-label="Retour en haut" data-magnetic>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+          </button>
+        </div>
       </div>
-      <ul class="footer__links">
-        <li><a href="/">Accueil</a></li>
-        <li><a href="/#journal">Le journal</a></li>
-        <li><a href="/#projections">Photos</a></li>
-        <li><a href="/#rappel">Contact</a></li>
-      </ul>
     </footer>
 
     <script src="/vendor/gsap.min.js"></script>
     <script src="/vendor/ScrollTrigger.min.js"></script>
     <script src="/beams.js?v=20261119f" defer></script>
     <script src="/main.js?v=20261119g"></script>
+    <script src="/footer.js?v=20261215a"></script>
   </body>
 </html>
