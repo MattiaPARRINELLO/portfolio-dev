@@ -159,10 +159,11 @@ MAT_LABEL = material("Etiquette", (0.32, 0.32, 0.3), roughness=0.6)
 PALETTE = {
     "Rouge": ((0.9, 0.16, 0.12), (0.9, 0.1, 0.06)),
     "Ambre": ((1.0, 0.62, 0.2), (1.0, 0.45, 0.08)),
-    "Vert": ((0.55, 0.85, 0.45), (0.35, 0.85, 0.25)),
-    "Cyan": ((0.35, 0.78, 1.0), (0.2, 0.68, 1.0)),
-    "Violet": ((0.62, 0.48, 1.0), (0.45, 0.28, 1.0)),
-    "Rose": ((1.0, 0.35, 0.58), (1.0, 0.18, 0.45)),
+    "Vert": ((0.16, 0.19, 0.17), (0.02, 0.03, 0.025)),
+    "Cyan": ((0.15, 0.18, 0.2), (0.02, 0.03, 0.04)),
+    "Violet": ((0.18, 0.16, 0.22), (0.02, 0.02, 0.03)),
+    "Rose": ((0.2, 0.15, 0.16), (0.03, 0.02, 0.02)),
+    "Gris": ((0.09, 0.09, 0.1), (0.01, 0.01, 0.01)),
 }
 MAT_CAPS = {}
 for cap_name, (base, glow) in PALETTE.items():
@@ -801,8 +802,20 @@ for row in range(2):
         )
 add_text("Potar_Label", "ENCODEURS", 0.012, (0.399, -0.225, TOP + 0.0025), MAT_LABEL)
 
+# Touches de page entre l'afficheur et l'écran
+for i in range(8):
+    kx = -0.2 + i * 0.042
+    mat = MAT_CAPS["Rouge" if i in (0, 7) else "Ambre" if i in (2, 5) else "Gris"]
+    add_cube(f"Touche_Page_{i + 1:02d}_Cadre", (0.032, 0.02, 0.004), (kx, 0.228, TOP + 0.002), MAT_BODY, bevel=0.0015, segments=2)
+    add_cube(f"Touche_Page_{i + 1:02d}", (0.024, 0.013, 0.007), (kx, 0.228, TOP + 0.006), mat, bevel=0.002, segments=3)
+add_text("Touche_Page_Label", "PAGES", 0.011, (-0.06, 0.27, TOP + 0.0025), MAT_LABEL)
+
+# Gaffer écrit à la main sur le flight case
+add_cube("Gaffer_Label_Fond", (0.17, 0.04, 0.002), (0.36, -0.346, 0.7372), MAT_TAPE, bevel=0.001)
+add_text("Gaffer_Label", "CH 1-10", 0.02, (0.36, -0.346, 0.7388), MAT_LABEL)
+
 # Rangée de boutons rétroéclairés devant les faders
-bouton_palette = ["Rouge", "Ambre", "Vert", "Cyan", "Violet", "Rose"]
+bouton_palette = ["Rouge", "Ambre", "Gris", "Ambre", "Gris", "Gris", "Rouge", "Ambre", "Gris", "Ambre"]
 for i in range(10):
     x = -0.49 + i * 0.084
     mat = MAT_CAPS[bouton_palette[i % len(bouton_palette)]]
