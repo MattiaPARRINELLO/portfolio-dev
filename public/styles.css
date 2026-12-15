@@ -2359,12 +2359,16 @@ html:has(dialog[open]) .curseur {
     animation: none;
   }
 
+  ::view-transition {
+    background: var(--bg, #070607);
+  }
+
   ::view-transition-old(root) {
-    animation: page-sortie 0.25s both;
+    animation: page-sortie 0.2s cubic-bezier(0.4, 0, 1, 1) both;
   }
 
   ::view-transition-new(root) {
-    animation: page-entree 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: page-entree 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) 0.22s both;
   }
 
   ::view-transition-group(bar) {
