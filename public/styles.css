@@ -2216,6 +2216,7 @@ html.gsap .pass-step {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
+  will-change: transform;
 }
 
 .curseur[data-visible="oui"] {
@@ -2230,6 +2231,7 @@ html.gsap .pass-step {
   border-radius: 50%;
   background-color: var(--accent);
   translate: -50% -50%;
+  will-change: width, height;
   transition:
     width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
     height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -2264,6 +2266,35 @@ html.gsap .pass-step {
 
 .curseur[data-appui="oui"] .curseur__forme {
   scale: 0.9;
+}
+
+.curseur__onde {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1999;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: curseur-onde 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes curseur-onde {
+  from {
+    width: 12px;
+    height: 12px;
+    opacity: 0.6;
+  }
+
+  to {
+    width: 56px;
+    height: 56px;
+    opacity: 0;
+  }
 }
 
 html:has(dialog[open]).curseur-actif,
