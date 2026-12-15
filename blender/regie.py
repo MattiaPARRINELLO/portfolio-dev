@@ -360,6 +360,7 @@ for _cap_mat in MAT_CAPS.values():
         scratch_scale=150.0,
     )
 
+
 def link(obj, col):
     for c in list(obj.users_collection):
         c.objects.unlink(obj)
@@ -1351,10 +1352,25 @@ scene.render.film_transparent = False
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
 
-# Export GLB pour le web (sans lumières, caméras ni volume)
+# Export GLB pour le web (sans lumières, caméras ni volume).
+# Les nœuds d'usure ne sont pas compris par glTF : on débranche Base Color et
+# Rugosité le temps de l'export pour que les couleurs de base partent bien.
 col_lumieres.objects.unlink(haze)
 for obj in col_lumieres.objects:
     obj.hide_set(True)
+saved_links = []
+for mat in bpy.data.materials:
+    if mat.node_tree is None:
+        continue
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf is None:
+        continue
+    for socket_name in ("Base Color", "Roughness"):
+        socket = bsdf.inputs.get(socket_name)
+        if socket is not None and socket.is_linked:
+            source = socket.links[0].from_socket
+            mat.node_tree.links.remove(socket.links[0])
+            saved_links.append((mat.node_tree, source, socket))
 bpy.ops.export_scene.gltf(
     filepath=GLB_PATH,
     export_format="GLB",
@@ -1363,13 +1379,16 @@ bpy.ops.export_scene.gltf(
     export_cameras=False,
     export_yup=True,
 )
+for tree, source, socket in saved_links:
+    tree.links.new(source, socket)
 for obj in col_lumieres.objects:
     obj.hide_set(False)
 col_lumieres.objects.link(haze)
 
-for name, cam in [("regie-1", cam_main), ("regie-2", cam_top)]:
-    scene.camera = cam
-    scene.render.filepath = os.path.join(RENDER_DIR, f"{name}.png")
-    bpy.ops.render.render(write_still=True)
+if os.environ.get("REGIE_SKIP_RENDERS") != "1":
+    for name, cam in [("regie-1", cam_main), ("regie-2", cam_top)]:
+        scene.camera = cam
+        scene.render.filepath = os.path.join(RENDER_DIR, f"{name}.png")
+        bpy.ops.render.render(write_still=True)
 
 print("TERMINE", BLEND_PATH, GLB_PATH)
