@@ -52,7 +52,8 @@
       crossorigin
     />
     <link rel="preload" href="/assets/photos/hero-concert.webp" as="image" />
-    <link rel="stylesheet" href="styles.css?v=20261123c" />
+    <link rel="stylesheet" href="styles.css?v=20261215j" />
+    <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
       {
@@ -203,7 +204,7 @@
         </header>
         <ol class="set">
           <li class="set__item" data-reveal>
-            <a class="set__media" href="/projets/backstage" tabindex="-1" aria-hidden="true">
+            <a class="set__media" href="/projets/backstage" tabindex="-1" aria-hidden="true" data-curseur="voir" data-curseur-texte="Lire">
               <img
                 src="/assets/projects/backstage-console.webp"
                 alt=""
@@ -232,7 +233,7 @@
           </li>
 
           <li class="set__item" data-reveal style="--cue: #b7e3a1">
-            <a class="set__media" href="/projets/gymshark-sync" tabindex="-1" aria-hidden="true">
+            <a class="set__media" href="/projets/gymshark-sync" tabindex="-1" aria-hidden="true" data-curseur="voir" data-curseur-texte="Lire">
               <img
                 src="/assets/projects/gymshark-home.webp"
                 alt=""
@@ -350,7 +351,7 @@
             data-place="Pagaille Festival, Bordeaux"
             data-meta="29 août 2026 · 70 mm · f/2.8 · 1/1600 s · 500 ISO"
             data-alt="Un chanteur en chemise rouge, bras levés, dans la lumière d'un projecteur">
-            <button class="shot__open" type="button" aria-label="Voir en grand : Jok'air, Pagaille Festival">
+            <button class="shot__open" type="button" data-curseur="voir" aria-label="Voir en grand : Jok'air, Pagaille Festival">
               <img src="/assets/photos/concert-4.webp" alt="Un chanteur en chemise rouge, bras levés, dans la lumière d'un projecteur" width="1100" height="1956" loading="lazy" />
             </button>
             <figcaption class="shot__caption" data-reveal>
@@ -364,7 +365,7 @@
             data-place="Paris La Défense Arena"
             data-meta="30 mai 2026 · 200 mm · f/4 · 1/250 s · 1250 ISO"
             data-alt="Une gerbe d'étincelles s'élève au-dessus d'un interprète en blanc">
-            <button class="shot__open" type="button" aria-label="Voir en grand : Damso, Paris La Défense Arena">
+            <button class="shot__open" type="button" data-curseur="voir" aria-label="Voir en grand : Damso, Paris La Défense Arena">
               <img src="/assets/photos/concert-3.webp" alt="Une gerbe d'étincelles s'élève au-dessus d'un interprète en blanc" width="1100" height="1956" loading="lazy" />
             </button>
             <figcaption class="shot__caption" data-reveal>
@@ -378,7 +379,7 @@
             data-place="Paris La Défense Arena"
             data-meta="30 mai 2026 · 192 mm · f/4 · 1/250 s · 320 ISO"
             data-alt="Deux silhouettes éclairées sur fond noir, l'une en noir, l'autre en blanc">
-            <button class="shot__open" type="button" aria-label="Voir en grand : Damso, Paris La Défense Arena">
+            <button class="shot__open" type="button" data-curseur="voir" aria-label="Voir en grand : Damso, Paris La Défense Arena">
               <img src="/assets/photos/concert-2.webp" alt="Deux silhouettes éclairées sur fond noir, l'une en noir, l'autre en blanc" width="1100" height="1956" loading="lazy" />
             </button>
             <figcaption class="shot__caption" data-reveal>
@@ -392,7 +393,7 @@
             data-place="Pagaille Festival, Bordeaux"
             data-meta="29 août 2026 · 70 mm · f/2.8 · 1/2000 s · 400 ISO"
             data-alt="Une main tient la pochette d'un disque devant une grille métallique">
-            <button class="shot__open" type="button" aria-label="Voir en grand : Jok'air, Pagaille Festival">
+            <button class="shot__open" type="button" data-curseur="voir" aria-label="Voir en grand : Jok'air, Pagaille Festival">
               <img src="/assets/photos/concert-5.webp" alt="Une main tient la pochette d'un disque devant une grille métallique" width="1100" height="1100" loading="lazy" />
             </button>
             <figcaption class="shot__caption" data-reveal>
@@ -441,7 +442,7 @@
             <p class="field__note">Le message s'ouvre pré-rempli. Rien ne part sans vous.</p>
           </div>
           <dl class="rows" data-reveal>
-            <div><dt>Email</dt><dd><a href="mailto:contact.mprnl@gmail.com">contact.mprnl@gmail.com</a></dd></div>
+            <div><dt>Email</dt><dd><a href="mailto:contact.mprnl@gmail.com" data-curseur="voir" data-curseur-texte="Écrire">contact.mprnl@gmail.com</a></dd></div>
             <div><dt>GitHub</dt><dd><a href="https://github.com/MattiaPARRINELLO" target="_blank" rel="noopener noreferrer">@MattiaPARRINELLO</a></dd></div>
             <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/mattia-parrinello-015382208/" target="_blank" rel="noopener noreferrer">Mattia Parrinello</a></dd></div>
             <div><dt>CV</dt><dd><a href="/cv-alternance" download>PDF, une page</a></dd></div>
@@ -486,6 +487,7 @@
     <script src="/vendor/ScrollTrigger.min.js"></script>
     <script src="beams.js?v=20261119f" defer></script>
     <script src="main.js?v=20261119g"></script>
+    <script src="curseur.js?v=20261215j"></script>
     <script type="module" src="pass3d.js"></script>
   </body>
 </html>
