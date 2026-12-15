@@ -2629,6 +2629,18 @@ html:has(dialog[open]) .curseur {
   }
 }
 
+/* ── Brouillage : les lettres changent puis se résolvent ── */
+
+.brouille__lettre {
+  display: inline-block;
+  white-space: pre;
+  text-align: center;
+}
+
+.brouille__lettre[data-en-cours] {
+  opacity: 0.75;
+}
+
 /* ── Transitions entre pages ── */
 
 @media (prefers-reduced-motion: no-preference) {
