@@ -1726,15 +1726,6 @@ a:hover {
   }
 }
 
-@keyframes cf-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes cf-heartbeat {
   0%,
   100% {
@@ -1805,49 +1796,6 @@ a:hover {
   user-select: none;
 }
 
-.cinema-footer__marquee {
-  position: absolute;
-  top: clamp(1.25rem, 4vh, 3rem);
-  left: -5%;
-  width: 110%;
-  z-index: 10;
-  overflow: hidden;
-  padding: 0.85rem 0;
-  border-block: 1px solid color-mix(in oklch, var(--ink) 10%, transparent);
-  background: color-mix(in oklch, var(--bg) 60%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 20px 40px -20px #000;
-  transform: rotate(-2deg);
-  pointer-events: none;
-}
-
-.cinema-footer__marquee-track {
-  display: flex;
-  width: max-content;
-  animation: cf-marquee 40s linear infinite;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.cinema-footer__marquee-group {
-  display: flex;
-  align-items: center;
-  gap: 3rem;
-  padding-inline: 1.5rem;
-}
-
-.cinema-footer__star {
-  color: color-mix(in oklch, var(--accent) 70%, transparent);
-}
-
-.cinema-footer__star--alt {
-  color: color-mix(in oklch, var(--ink) 40%, transparent);
-}
-
 .cinema-footer__main {
   position: relative;
   z-index: 10;
@@ -1859,7 +1807,7 @@ a:hover {
   width: 100%;
   max-width: 64rem;
   margin: 0 auto;
-  padding: clamp(6rem, 16vh, 9rem) var(--pad) 2rem;
+  padding: clamp(1.5rem, 5vh, 3rem) var(--pad) 2rem;
   text-align: center;
 }
 
@@ -2072,10 +2020,6 @@ a:hover {
 }
 
 @media (max-width: 720px) {
-  .cinema-footer__main {
-    padding-top: clamp(5rem, 14vh, 7rem);
-  }
-
   .cinema-footer__pill--lg {
     padding: 0.75rem 1.15rem;
     font-size: 0.78rem;
@@ -2104,13 +2048,8 @@ a:hover {
 }
 
 @media (max-height: 620px) {
-  .cinema-footer__marquee {
-    top: 0.75rem;
-    padding: 0.5rem 0;
-  }
-
   .cinema-footer__main {
-    padding-top: 4.5rem;
+    padding-top: 1rem;
     padding-bottom: 1rem;
   }
 
@@ -2130,7 +2069,6 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .cinema-footer__aurora,
-  .cinema-footer__marquee-track,
   .cinema-footer__heart {
     animation: none;
   }
