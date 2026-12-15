@@ -2147,6 +2147,8 @@ a:hover {
 
 .set__name {
   margin-top: 0.85rem;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-weight: 700;
   font-size: clamp(2.4rem, 1rem + 3.6vw, 4.2rem);
   line-height: 0.94;
   letter-spacing: -0.045em;
@@ -2514,4 +2516,190 @@ html.gsap .pass-step {
     line-height: 1.9;
   }
 
+}
+
+/* ── Curseur personnalisé ── */
+
+.curseur-actif,
+.curseur-actif * {
+  cursor: none !important;
+}
+
+.curseur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+
+.curseur[data-visible="oui"] {
+  opacity: 1;
+}
+
+.curseur__forme {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background-color: var(--accent);
+  translate: -50% -50%;
+  will-change: width, height;
+  transition:
+    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.24s,
+    background-color 0.2s,
+    scale 0.15s;
+}
+
+.curseur__texte {
+  position: absolute;
+  color: var(--paper);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+.curseur[data-mode="texte"] .curseur__forme {
+  border-radius: 2px;
+}
+
+.curseur[data-mode="cadre"] .curseur__forme {
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.curseur[data-mode="voir"] .curseur__forme {
+  border-radius: 50%;
+}
+
+.curseur[data-appui="oui"] .curseur__forme {
+  scale: 0.9;
+}
+
+.curseur__onde {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1999;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: curseur-onde 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes curseur-onde {
+  from {
+    width: 12px;
+    height: 12px;
+    opacity: 0.6;
+  }
+
+  to {
+    width: 56px;
+    height: 56px;
+    opacity: 0;
+  }
+}
+
+html:has(dialog[open]).curseur-actif,
+html:has(dialog[open]).curseur-actif * {
+  cursor: auto !important;
+}
+
+html:has(dialog[open]) .curseur {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curseur {
+    display: none;
+  }
+}
+
+/* ── Transitions entre pages ── */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .bar {
+    view-transition-name: bar;
+  }
+
+  .set__item:has(.set__media[href="/projets/backstage"]) .set__name,
+  .projet:has(.projet__media[href="/projets/backstage"]) .projet__name,
+  .project[data-projet="backstage"] .project__title {
+    view-transition-name: titre-backstage;
+    width: fit-content;
+  }
+
+  .set__item:has(.set__media[href="/projets/gymshark-sync"]) .set__name,
+  .projet:has(.projet__media[href="/projets/gymshark-sync"]) .projet__name,
+  .project[data-projet="gymshark-sync"] .project__title {
+    view-transition-name: titre-gymshark;
+    width: fit-content;
+  }
+
+  ::view-transition-group(titre-backstage),
+  ::view-transition-group(titre-gymshark) {
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  ::view-transition-old(titre-backstage),
+  ::view-transition-old(titre-gymshark) {
+    display: none;
+  }
+
+  ::view-transition-new(titre-backstage),
+  ::view-transition-new(titre-gymshark) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+    animation: none;
+  }
+
+  ::view-transition {
+    background: var(--bg, #070607);
+  }
+
+  ::view-transition-old(root) {
+    animation: page-sortie 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-entree 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) 0.22s both;
+  }
+
+  ::view-transition-group(bar) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  @keyframes page-sortie {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes page-entree {
+    from {
+      opacity: 0;
+    }
+  }
 }
