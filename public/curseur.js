@@ -8,7 +8,7 @@
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const PAD = 8;
+  const PAD = 4;
   const SIZES = { repos: [14, 14], texte: [3, 26], voir: [96, 96] };
   const root = document.documentElement;
 
@@ -32,6 +32,7 @@
   let active = false;
   let frame = 0;
   let target = null;
+  let range = null;
   let mode = 'repos';
 
   const detect = (element) => {
@@ -48,16 +49,17 @@
       next = 'texte';
     }
 
+    range = null;
+    if (next === 'cadre' && clickable) {
+      const textRange = document.createRange();
+      textRange.selectNodeContents(clickable);
+      const rect = textRange.getBoundingClientRect();
+      range = rect.width > 0 && rect.height > 0 ? textRange : null;
+    }
+
     target = next === 'cadre' || next === 'voir' ? clickable : null;
     mode = next;
     cursor.dataset.mode = mode;
-
-    if (mode === 'cadre' && target) {
-      const radius = Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
-      shape.style.borderRadius = radius > 0 ? `${radius + PAD}px` : '';
-    } else {
-      shape.style.borderRadius = '';
-    }
 
     if (mode === 'voir') {
       label.textContent = see instanceof HTMLElement ? see.dataset.curseurTexte ?? 'Voir' : 'Voir';
@@ -72,8 +74,8 @@
     let width;
     let height;
 
-    if (mode === 'cadre' && target) {
-      const rect = target.getBoundingClientRect();
+    if (mode === 'cadre' && (range || target)) {
+      const rect = range ? range.getBoundingClientRect() : target.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
       x = centerX + (pointerX - centerX) * 0.08;
