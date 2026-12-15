@@ -2200,3 +2200,82 @@ html.gsap .pass-step {
   }
 
 }
+
+/* ── Curseur personnalisé ── */
+
+.curseur-actif,
+.curseur-actif * {
+  cursor: none !important;
+}
+
+.curseur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.curseur[data-visible="oui"] {
+  opacity: 1;
+}
+
+.curseur__forme {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background-color: var(--accent);
+  translate: -50% -50%;
+  transition:
+    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.24s,
+    background-color 0.2s,
+    scale 0.15s;
+}
+
+.curseur__texte {
+  position: absolute;
+  color: var(--paper);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+.curseur[data-mode="texte"] .curseur__forme {
+  border-radius: 2px;
+}
+
+.curseur[data-mode="cadre"] .curseur__forme {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.curseur[data-mode="voir"] .curseur__forme {
+  border-radius: 50%;
+}
+
+.curseur[data-appui="oui"] .curseur__forme {
+  scale: 0.9;
+}
+
+html:has(dialog[open]).curseur-actif,
+html:has(dialog[open]).curseur-actif * {
+  cursor: auto !important;
+}
+
+html:has(dialog[open]) .curseur {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curseur {
+    display: none;
+  }
+}
