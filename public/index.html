@@ -52,6 +52,15 @@
       crossorigin
     />
     <link rel="preload" href="/assets/photos/hero-concert.webp" as="image" />
+    <script>
+      // L'ouverture ne joue qu'une fois par session, et jamais en mouvement réduit
+      try {
+        if (!sessionStorage.getItem('ouverture') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('ouverture-en-cours');
+          setTimeout(() => document.documentElement.classList.remove('ouverture-en-cours'), 6000);
+        }
+      } catch {}
+    </script>
     <link rel="stylesheet" href="styles.css?v=20261215l" />
     <script src="/transitions.js?v=20261215j"></script>
 
@@ -104,6 +113,16 @@
 
   <body>
     <a class="skip-link" href="#main">Aller au contenu</a>
+
+    <!-- Ouverture : le lever de rideau, une fois par session -->
+    <div class="ouverture" id="ouverture" aria-hidden="true">
+      <div class="ouverture__scene">
+        <p class="ouverture__meta">Setlist 2027</p>
+        <p class="ouverture__heure">21:00</p>
+        <p class="ouverture__titre">Ouverture</p>
+        <span class="ouverture__fil"></span>
+      </div>
+    </div>
 
     <canvas class="room" aria-hidden="true"></canvas>
 
