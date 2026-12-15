@@ -54,7 +54,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/styles.css?v=20261215j" />
+    <link rel="stylesheet" href="/styles.css?v=20261215k" />
     <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
@@ -195,22 +195,57 @@
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="footer__id">
-        <p>Mattia Parrinello, développeur full-stack</p>
+    <footer class="cinema-footer" id="pied" data-footer>
+      <div class="cinema-footer__panel">
+        <div class="cinema-footer__aurora" aria-hidden="true"></div>
+        <div class="cinema-footer__giant" aria-hidden="true">MATTIA</div>
+
+        <div class="cinema-footer__main">
+          <p class="cinema-footer__eyebrow">22:00 · Fin du set</p>
+          <h2 class="cinema-footer__title">On travaille ensemble ?</h2>
+          <p class="cinema-footer__lead">Alternance à partir de septembre 2027. Je réponds sous 24 heures.</p>
+
+          <div class="cinema-footer__actions">
+            <div class="cinema-footer__row">
+              <a class="cinema-footer__pill cinema-footer__pill--primary" href="/#rappel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                Écrire un message
+              </a>
+              <a class="cinema-footer__pill" href="/projets">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                Voir les projets
+              </a>
+              <a class="cinema-footer__pill" href="/cv-alternance" download>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                Le CV, une page
+              </a>
+            </div>
+
+            <nav class="cinema-footer__row cinema-footer__links" aria-label="Liens du pied de page">
+              <a class="cinema-footer__link" href="/">Accueil</a>
+              <a class="cinema-footer__link" href="/projets">Tous les projets</a>
+              <a class="cinema-footer__link" href="/projets/backstage">Backstage</a>
+              <a class="cinema-footer__link" href="/projets/gymshark-sync">Gymshark-Sync</a>
+              <a class="cinema-footer__link" href="/#journal">Le journal</a>
+              <a class="cinema-footer__link" href="/#projections">Photos</a>
+              <a class="cinema-footer__link" href="/#rappel">Contact</a>
+            </nav>
+          </div>
+        </div>
+
+        <div class="cinema-footer__bottom">
+          <button class="cinema-footer__top" type="button" data-footer-top aria-label="Retour en haut">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+          </button>
+        </div>
       </div>
-      <ul class="footer__links">
-        <li><a href="/">Accueil</a></li>
-        <li><a href="/#journal">Le journal</a></li>
-        <li><a href="/#projections">Photos</a></li>
-        <li><a href="/#rappel">Contact</a></li>
-      </ul>
     </footer>
 
     <script src="/vendor/gsap.min.js"></script>
     <script src="/vendor/ScrollTrigger.min.js"></script>
     <script src="/beams.js?v=20261119f" defer></script>
     <script src="/main.js?v=20261119g"></script>
+    <script src="/footer.js?v=20261215b"></script>
     <script src="/curseur.js?v=20261215j"></script>
   </body>
 </html>
