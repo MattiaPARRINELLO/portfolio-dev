@@ -1907,18 +1907,10 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem 1.5rem;
   width: 100%;
   padding: 0 var(--pad) clamp(1.5rem, 3vh, 2rem);
-}
-
-.cinema-footer__copy {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.72rem;
-  line-height: 1.5;
-  color: var(--muted);
 }
 
 .cinema-footer__top {
@@ -2005,9 +1997,6 @@ a:hover {
     opacity: 0.55;
   }
 
-  .cinema-footer__copy {
-    font-size: 0.68rem;
-  }
 }
 
 @media (max-height: 620px) {
