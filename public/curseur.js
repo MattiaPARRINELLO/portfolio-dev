@@ -9,7 +9,8 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const PAD = 4;
-  const SIZES = { repos: [14, 14], texte: [3, 26], voir: [96, 96] };
+  const SIZES = { repos: [14, 14], voir: [96, 96] };
+  const TEXT_ZONES = 'p, li, dd, dt, h1, h2, h3, figcaption';
   const root = document.documentElement;
 
   const cursor = document.createElement('div');
@@ -33,20 +34,38 @@
   let frame = 0;
   let target = null;
   let range = null;
+  let textHeight = 26;
   let mode = 'repos';
+  let lastKey;
+
+  const pulse = (x, y) => {
+    const ring = document.createElement('span');
+    ring.className = 'curseur__onde';
+    ring.setAttribute('aria-hidden', 'true');
+    ring.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    ring.addEventListener('animationend', () => ring.remove(), { once: true });
+    document.body.append(ring);
+  };
 
   const detect = (element) => {
     const see = element?.closest('[data-curseur="voir"]') ?? null;
     const clickable = see ?? element?.closest('a, button') ?? null;
-    let next = 'repos';
+    const textZone = clickable ? null : element?.closest(TEXT_ZONES) ?? null;
+    const key = see ?? clickable ?? textZone ?? null;
 
+    if (key === lastKey) return;
+    lastKey = key;
+
+    let next = 'repos';
     if (see) {
       next = 'voir';
     } else if (clickable) {
       const rect = clickable.getBoundingClientRect();
       next = rect.width > window.innerWidth * 0.7 || rect.height > 260 ? 'repos' : 'cadre';
-    } else if (element?.closest('p, li, dd, dt, h1, h2, h3, figcaption')) {
+    } else if (textZone) {
       next = 'texte';
+      const size = Number.parseFloat(getComputedStyle(textZone).fontSize) || 16;
+      textHeight = Math.max(18, Math.min(40, Math.round(size * 1.15)));
     }
 
     range = null;
@@ -78,20 +97,30 @@
       const rect = range ? range.getBoundingClientRect() : target.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
-      x = centerX + (pointerX - centerX) * 0.08;
-      y = centerY + (pointerY - centerY) * 0.08;
+      x = centerX + (pointerX - centerX) * 0.05;
+      y = centerY + (pointerY - centerY) * 0.05;
       width = rect.width + PAD * 2;
       height = rect.height + PAD * 2;
+    } else if (mode === 'texte') {
+      width = 3;
+      height = textHeight;
     } else {
       [width, height] = SIZES[mode] ?? SIZES.repos;
     }
 
-    currentX += (x - currentX) * 0.24;
-    currentY += (y - currentY) * 0.24;
+    currentX += (x - currentX) * 0.3;
+    currentY += (y - currentY) * 0.3;
     cursor.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0)`;
     shape.style.width = `${width.toFixed(0)}px`;
     shape.style.height = `${height.toFixed(0)}px`;
     frame = requestAnimationFrame(render);
+  };
+
+  const hide = () => {
+    active = false;
+    delete cursor.dataset.visible;
+    cancelAnimationFrame(frame);
+    frame = 0;
   };
 
   window.addEventListener(
@@ -123,18 +152,29 @@
     { passive: true }
   );
 
-  window.addEventListener('pointerdown', () => {
+  window.addEventListener(
+    'resize',
+    () => {
+      lastKey = undefined;
+      if (active) detect(document.elementFromPoint(pointerX, pointerY));
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('pointerdown', (event) => {
+    if (!active) return;
+    if (typeof event.clientX === 'number') {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+    }
     cursor.dataset.appui = 'oui';
+    if (mode === 'cadre' || mode === 'voir') pulse(pointerX, pointerY);
   });
 
   window.addEventListener('pointerup', () => {
     delete cursor.dataset.appui;
   });
 
-  root.addEventListener('mouseleave', () => {
-    active = false;
-    delete cursor.dataset.visible;
-    cancelAnimationFrame(frame);
-    frame = 0;
-  });
+  root.addEventListener('mouseleave', hide);
+  window.addEventListener('blur', hide);
 })();
