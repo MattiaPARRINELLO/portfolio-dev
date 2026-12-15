@@ -123,7 +123,7 @@ a:hover {
   transition: color 0.2s var(--ease);
 }
 
-/* ── Ouverture : le lever de rideau, une fois par session ── */
+/* ── Ouverture 3D : la régie s'éveille, une fois par session ── */
 
 .ouverture {
   display: none;
@@ -137,64 +137,21 @@ html.ouverture-en-cours .ouverture {
   position: fixed;
   inset: 0;
   z-index: 1900;
-  display: grid;
-  place-items: center;
+  display: block;
   background: var(--bg);
-  color: var(--ink);
-  transition: translate 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+  opacity: 1;
+  transition: opacity 0.72s var(--ease);
 }
 
-.ouverture__scene {
-  display: grid;
-  justify-items: center;
-  gap: 0.45rem;
-  text-align: center;
-}
-
-.ouverture__meta,
-.ouverture__titre {
-  margin: 0;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.ouverture__meta {
-  opacity: 0;
-  animation: ouverture-apparait 0.4s var(--ease) 0.05s forwards;
-}
-
-.ouverture__heure {
-  margin: 0;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: clamp(4rem, 16vw, 10rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  translate: 0 0.15em;
-  animation: ouverture-heure 0.55s var(--ease) 0.12s forwards;
-}
-
-.ouverture__titre {
-  opacity: 0;
-  animation: ouverture-apparait 0.4s var(--ease) 0.42s forwards;
-}
-
-.ouverture__fil {
-  width: min(16rem, 48vw);
-  height: 1px;
-  margin-top: 0.6rem;
-  background: var(--accent);
-  transform-origin: left;
-  animation: ouverture-fil 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+.ouverture__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 html.ouverture-en-cours.ouverture-levee .ouverture {
-  translate: 0 -100%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 html.ouverture-en-cours .poster__name {
@@ -210,32 +167,9 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
     translate 0.9s var(--ease) 0.1s;
 }
 
-@keyframes ouverture-apparait {
-  from {
-    opacity: 0;
-    translate: 0 0.4em;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes ouverture-heure {
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes ouverture-fil {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
+@media (prefers-reduced-motion: reduce) {
+  .ouverture {
+    display: none !important;
   }
 }
 
