@@ -178,6 +178,188 @@ for cap_name, (base, glow) in PALETTE.items():
     )
 
 
+# ── Usure procédurale : arêtes frottées, poussière, micro-rayures ──
+def add_wear(
+    mat,
+    wear_color,
+    wear_rough=0.4,
+    edge_range=(0.5, 0.58),
+    dust_color=(0.045, 0.042, 0.038),
+    dust_amount=0.45,
+    dust_rough=0.88,
+    edge_gain=2.4,
+    scratch_strength=0.35,
+    scratch_scale=70.0,
+    dust_up=0.35,
+):
+    tree = mat.node_tree
+    nodes = tree.nodes
+    links = tree.links
+    bsdf = nodes.get("Principled BSDF")
+    base_color = bsdf.inputs["Base Color"].default_value[:]
+    rough_value = bsdf.inputs["Roughness"].default_value
+
+    geo = nodes.new("ShaderNodeNewGeometry")
+
+    # Arêtes : pointiness + bruit pour casser la régularité
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = edge_range[0]
+    ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
+    ramp.color_ramp.elements[1].position = edge_range[1]
+    ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    links.new(geo.outputs["Pointiness"], ramp.inputs[0])
+
+    edge_noise = nodes.new("ShaderNodeTexNoise")
+    edge_noise.inputs["Scale"].default_value = 22.0
+    edge_noise.inputs["Detail"].default_value = 6.0
+    edge_mul = nodes.new("ShaderNodeMath")
+    edge_mul.operation = "MULTIPLY"
+    links.new(ramp.outputs["Color"], edge_mul.inputs[0])
+    links.new(edge_noise.outputs["Fac"], edge_mul.inputs[1])
+    edge_boost = nodes.new("ShaderNodeMath")
+    edge_boost.operation = "MULTIPLY"
+    edge_boost.use_clamp = True
+    edge_boost.inputs[1].default_value = edge_gain
+    links.new(edge_mul.outputs[0], edge_boost.inputs[0])
+
+    mix_wear = nodes.new("ShaderNodeMixRGB")
+    mix_wear.inputs[1].default_value = base_color
+    mix_wear.inputs[2].default_value = (*wear_color, 1.0)
+    links.new(edge_boost.outputs[0], mix_wear.inputs[0])
+
+    # Poussière sur les faces tournées vers le haut
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(geo.outputs["Normal"], sep.inputs[0])
+    up = nodes.new("ShaderNodeMapRange")
+    up.inputs["From Min"].default_value = dust_up
+    up.inputs["From Max"].default_value = 0.95
+    up.inputs["To Min"].default_value = 0.0
+    up.inputs["To Max"].default_value = 1.0
+    links.new(sep.outputs["Z"], up.inputs["Value"])
+    dust_noise = nodes.new("ShaderNodeTexNoise")
+    dust_noise.inputs["Scale"].default_value = 6.0
+    dust_noise.inputs["Detail"].default_value = 5.0
+    dust_mul = nodes.new("ShaderNodeMath")
+    dust_mul.operation = "MULTIPLY"
+    links.new(up.outputs[0], dust_mul.inputs[0])
+    links.new(dust_noise.outputs["Fac"], dust_mul.inputs[1])
+    dust_gain = nodes.new("ShaderNodeMath")
+    dust_gain.operation = "MULTIPLY"
+    dust_gain.use_clamp = True
+    dust_gain.inputs[1].default_value = dust_amount
+    links.new(dust_mul.outputs[0], dust_gain.inputs[0])
+
+    mix_dust = nodes.new("ShaderNodeMixRGB")
+    mix_dust.inputs[2].default_value = (*dust_color, 1.0)
+    links.new(mix_wear.outputs[0], mix_dust.inputs[1])
+    links.new(dust_gain.outputs[0], mix_dust.inputs[0])
+    links.new(mix_dust.outputs[0], bsdf.inputs["Base Color"])
+
+    # Rugosité : l'usure brille, la poussière matifie
+    mix_r1 = nodes.new("ShaderNodeMixRGB")
+    mix_r1.inputs[1].default_value = (rough_value, rough_value, rough_value, 1.0)
+    mix_r1.inputs[2].default_value = (wear_rough, wear_rough, wear_rough, 1.0)
+    links.new(edge_boost.outputs[0], mix_r1.inputs[0])
+    mix_r2 = nodes.new("ShaderNodeMixRGB")
+    mix_r2.inputs[2].default_value = (dust_rough, dust_rough, dust_rough, 1.0)
+    links.new(mix_r1.outputs[0], mix_r2.inputs[1])
+    links.new(dust_gain.outputs[0], mix_r2.inputs[0])
+    links.new(mix_r2.outputs[0], bsdf.inputs["Roughness"])
+
+    # Micro-rayures dans la normale
+    scratches = nodes.new("ShaderNodeTexNoise")
+    scratches.inputs["Scale"].default_value = scratch_scale
+    scratches.inputs["Detail"].default_value = 8.0
+    scratches.inputs["Roughness"].default_value = 0.75
+    scratch_ramp = nodes.new("ShaderNodeValToRGB")
+    scratch_ramp.color_ramp.elements[0].position = 0.46
+    scratch_ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
+    scratch_ramp.color_ramp.elements[1].position = 0.56
+    scratch_ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    links.new(scratches.outputs["Fac"], scratch_ramp.inputs[0])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = scratch_strength
+    bump.inputs["Distance"].default_value = 0.004
+    links.new(scratch_ramp.outputs["Color"], bump.inputs["Height"])
+    normal_input = bsdf.inputs["Normal"]
+    if normal_input.is_linked:
+        links.new(normal_input.links[0].from_socket, bump.inputs["Normal"])
+    links.new(bump.outputs["Normal"], normal_input)
+
+
+add_wear(
+    MAT_CASE,
+    (0.085, 0.08, 0.075),
+    wear_rough=0.5,
+    edge_range=(0.48, 0.56),
+    dust_amount=0.7,
+    scratch_strength=0.5,
+)
+add_wear(
+    MAT_BODY,
+    (0.055, 0.055, 0.058),
+    wear_rough=0.38,
+    edge_range=(0.49, 0.56),
+    dust_amount=0.5,
+    scratch_strength=0.35,
+)
+add_wear(
+    MAT_PLATE,
+    (0.11, 0.11, 0.12),
+    wear_rough=0.32,
+    edge_range=(0.5, 0.56),
+    dust_amount=0.4,
+    scratch_strength=0.45,
+    scratch_scale=110.0,
+)
+add_wear(
+    MAT_METAL,
+    (0.12, 0.12, 0.13),
+    wear_rough=0.42,
+    edge_range=(0.5, 0.57),
+    dust_amount=0.35,
+    scratch_strength=0.3,
+)
+add_wear(
+    MAT_CHROME,
+    (0.16, 0.16, 0.17),
+    wear_rough=0.48,
+    edge_range=(0.5, 0.58),
+    dust_amount=0.4,
+    scratch_strength=0.3,
+    scratch_scale=90.0,
+)
+add_wear(
+    MAT_RUBBER,
+    (0.02, 0.019, 0.018),
+    wear_rough=0.65,
+    edge_range=(0.5, 0.58),
+    dust_amount=0.4,
+    scratch_strength=0.25,
+)
+add_wear(
+    MAT_FLOOR,
+    (0.02, 0.019, 0.018),
+    wear_rough=0.5,
+    edge_range=(0.0, 0.001),
+    dust_color=(0.018, 0.016, 0.015),
+    dust_amount=0.55,
+    scratch_strength=0.5,
+    scratch_scale=35.0,
+    dust_up=0.2,
+)
+for _cap_mat in MAT_CAPS.values():
+    add_wear(
+        _cap_mat,
+        (0.075, 0.075, 0.078),
+        wear_rough=0.5,
+        edge_range=(0.5, 0.58),
+        dust_amount=0.22,
+        dust_rough=0.7,
+        scratch_strength=0.28,
+        scratch_scale=150.0,
+    )
+
 def link(obj, col):
     for c in list(obj.users_collection):
         c.objects.unlink(obj)
@@ -377,6 +559,33 @@ for sx in (-0.35, 0.35):
         segments=3,
     )
     add_sphere(f"Fermoir_{sx}_Axe", 0.012, (sx, -0.412, 0.665), MAT_CHROME, segments=12)
+# Traces de gaffer usé sur le flight case
+for i, (x, z, rot, w) in enumerate(
+    [
+        (-0.14, 0.55, 0.12, 0.16),
+        (0.08, 0.47, -0.07, 0.12),
+        (-0.56, 0.5, 0.04, 0.1),
+        (0.55, 0.58, -0.1, 0.14),
+    ]
+):
+    add_cube(
+        f"Gaffer_Case_{i + 1}",
+        (w, 0.002, 0.032),
+        (x, -0.3915, z),
+        MAT_TAPE,
+        bevel=0.001,
+        rotation=(0, 0, rot),
+    )
+# Etiquette arrachée sur le dessus du case
+add_cube(
+    "Etiquette_Case_Reste",
+    (0.13, 0.002, 0.05),
+    (0.5, -0.2, 0.735),
+    MAT_LABEL,
+    bevel=0.0008,
+    rotation=(0, 0, 0.16),
+)
+
 # Poignées latérales
 for sx in (-1, 1):
     for sy in (-0.16, 0.16):
