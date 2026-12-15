@@ -57,7 +57,7 @@
       try {
         if (!sessionStorage.getItem('ouverture') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('ouverture-en-cours');
-          setTimeout(() => document.documentElement.classList.remove('ouverture-en-cours'), 6000);
+          setTimeout(() => document.documentElement.classList.remove('ouverture-en-cours'), 9000);
         }
       } catch {}
     </script>
@@ -114,14 +114,9 @@
   <body>
     <a class="skip-link" href="#main">Aller au contenu</a>
 
-    <!-- Ouverture : le lever de rideau, une fois par session -->
+    <!-- Ouverture 3D : la régie s'éveille, une fois par session -->
     <div class="ouverture" id="ouverture" aria-hidden="true">
-      <div class="ouverture__scene">
-        <p class="ouverture__meta">Setlist 2027</p>
-        <p class="ouverture__heure">21:00</p>
-        <p class="ouverture__titre">Ouverture</p>
-        <span class="ouverture__fil"></span>
-      </div>
+      <canvas class="ouverture__canvas"></canvas>
     </div>
 
     <canvas class="room" aria-hidden="true"></canvas>
@@ -541,6 +536,7 @@
     <script src="main.js?v=20261215b"></script>
     <script src="/footer.js?v=20261215b"></script>
     <script src="curseur.js?v=20261215j"></script>
+    <script type="module" src="/ouverture.js?v=20261215a"></script>
     <script type="module" src="pass3d.js"></script>
   </body>
 </html>

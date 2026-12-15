@@ -197,38 +197,6 @@ function initMotion() {
   });
 }
 
-/* ── Ouverture : le rideau se lève une fois par session ── */
-function initOuverture() {
-  const root = document.documentElement;
-  const voile = document.getElementById('ouverture');
-  if (!voile || !root.classList.contains('ouverture-en-cours')) return;
-
-  const terminer = () => {
-    root.classList.remove('ouverture-en-cours', 'ouverture-levee');
-    try {
-      sessionStorage.setItem('ouverture', '1');
-    } catch {}
-  };
-
-  const lever = () => {
-    if (root.classList.contains('ouverture-levee')) return;
-    root.classList.add('ouverture-levee');
-    window.setTimeout(terminer, 800);
-  };
-
-  const minuterie = window.setTimeout(lever, 1150);
-  const sauter = () => {
-    window.clearTimeout(minuterie);
-    lever();
-  };
-
-  voile.addEventListener('click', sauter);
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter') sauter();
-  });
-  window.setTimeout(terminer, 4000);
-}
-
 /* ── Brouillage : des lettres changent puis se résolvent ── */
 function initBrouillage() {
   if (reduceMotion.matches) return;
@@ -430,7 +398,6 @@ function initContactForm() {
 }
 
 function init() {
-  initOuverture();
   initMotion();
   initBrouillage();
   initPhotos();
