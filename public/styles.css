@@ -1709,7 +1709,7 @@ a:hover {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow: hidden auto;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -1899,7 +1899,6 @@ a:hover {
   justify-content: center;
   gap: 0.65rem 0.75rem;
   width: 100%;
-  perspective: 800px;
 }
 
 .cinema-footer__links {
@@ -1930,7 +1929,6 @@ a:hover {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  will-change: transform;
   transition:
     background 0.4s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
@@ -2047,7 +2045,6 @@ a:hover {
   -webkit-backdrop-filter: blur(16px);
   color: var(--muted);
   cursor: pointer;
-  will-change: transform;
   transition:
     background 0.4s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),

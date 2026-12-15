@@ -1,13 +1,11 @@
 /* =========================================================
    Pied de page cinématique
-   Révélation au scroll (GSAP + ScrollTrigger), pilules
-   magnétiques au survol, retour en haut.
+   Révélation au scroll (GSAP + ScrollTrigger) et retour en haut.
    Sans GSAP ou en mouvement réduit, le contenu reste visible.
    ========================================================= */
 
 (function () {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   function initReveal(wrapper) {
     const gsap = window.gsap;
@@ -63,49 +61,6 @@
     }, wrapper);
   }
 
-  function initMagnetic(wrapper) {
-    const gsap = window.gsap;
-    if (!gsap || reduceMotion.matches || !finePointer.matches) return;
-
-    const buttons = wrapper.querySelectorAll('[data-magnetic]');
-    buttons.forEach(function (element) {
-      const handleMove = function (event) {
-        const rect = element.getBoundingClientRect();
-        const halfWidth = rect.width / 2;
-        const halfHeight = rect.height / 2;
-        const x = event.clientX - rect.left - halfWidth;
-        const y = event.clientY - rect.top - halfHeight;
-
-        gsap.to(element, {
-          x: x * 0.35,
-          y: y * 0.35,
-          rotationX: -y * 0.12,
-          rotationY: x * 0.12,
-          scale: 1.05,
-          ease: 'power2.out',
-          duration: 0.4,
-          overwrite: 'auto',
-        });
-      };
-
-      const handleLeave = function () {
-        gsap.to(element, {
-          x: 0,
-          y: 0,
-          rotationX: 0,
-          rotationY: 0,
-          scale: 1,
-          ease: 'elastic.out(1, 0.3)',
-          duration: 1.2,
-          overwrite: 'auto',
-        });
-      };
-
-      element.addEventListener('mousemove', handleMove);
-      element.addEventListener('mouseleave', handleLeave);
-    });
-  }
-
   function initBackToTop(wrapper) {
     const button = wrapper.querySelector('[data-footer-top]');
     if (!button) return;
@@ -122,7 +77,6 @@
   function init() {
     document.querySelectorAll('[data-footer]').forEach(function (wrapper) {
       initReveal(wrapper);
-      initMagnetic(wrapper);
       initBackToTop(wrapper);
     });
   }
