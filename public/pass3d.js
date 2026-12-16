@@ -230,7 +230,8 @@ function initPass() {
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      // Sur un écran déjà dense, la définition remplace le MSAA.
+      antialias: (window.devicePixelRatio || 1) < 1.75,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -758,7 +759,6 @@ function initPass() {
         clearcoat: 0.28,
         clearcoatRoughness: 0.18,
         envMapIntensity: 0.9,
-        side: THREE.DoubleSide,
       });
 
       material.onBeforeCompile = (shader) => {
@@ -835,11 +835,36 @@ function initPass() {
     });
   }
 
+  /* Qualité adaptative : si les images s'allongent, on baisse d'abord la
+     définition de rendu, puis la finesse du foil. On ne remonte jamais en
+     pleine action, pour éviter les allers-retours visibles. */
+  const RATIOS = [1.5, 1.15, 0.85];
+  const QUALITES_FOIL = [1, 0.78, 0.62];
+  const qualite = { palier: 0, lent: 0 };
+
+  function plafondRatio() {
+    const plafond = RATIOS[qualite.palier];
+    return window.innerWidth < 900 ? plafond * 0.85 : plafond;
+  }
+
   function setFoilQuality() {
-    const quality = window.innerWidth < 900 ? 0.7 : 1;
+    const base = window.innerWidth < 900 ? 0.7 : 1;
+    const quality = base * QUALITES_FOIL[qualite.palier];
     foilFaces.forEach(({ uniforms }) => {
       uniforms.uQuality.value = quality;
     });
+  }
+
+  function ajusterQualite(delta) {
+    if (delta <= 1 / 36) {
+      qualite.lent = Math.max(0, qualite.lent - delta * 0.5);
+      return;
+    }
+    qualite.lent += delta;
+    if (qualite.lent < 1.1 || qualite.palier >= RATIOS.length - 1) return;
+    qualite.palier += 1;
+    qualite.lent = 0;
+    resize();
   }
 
   async function buildCard() {
@@ -866,7 +891,9 @@ function initPass() {
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, plafondRatio())
+    );
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -886,8 +913,8 @@ function initPass() {
 
   /* ── Le scroll et la lumière ── */
 
-  let target = reduceMotion.matches ? 0 : 0;
-  let progress = target;
+  let target = 0;
+  let progress = 0;
   let visible = true;
 
   const { ScrollTrigger } = window;
@@ -907,13 +934,22 @@ function initPass() {
     pointerTarget.y = (event.clientY / window.innerHeight) * 2 - 1;
   });
 
+  // Hors champ, la boucle s'arrête complètement : le scroll du reste de la
+  // page ne paie pas le coût d'une scène 3D invisible.
   const observer = new IntersectionObserver(
     (entries) => {
       visible = entries[0].isIntersecting;
+      if (visible) start();
+      else stop();
     },
-    { rootMargin: '200px' }
+    { rootMargin: '0px' }
   );
   observer.observe(passScene);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else start();
+  });
 
   const smooth = (a, b, value) => {
     const t = Math.min(1, Math.max(0, (value - a) / (b - a)));
@@ -921,58 +957,79 @@ function initPass() {
   };
 
   function updateStep(value) {
-    passScene.dataset.step = value < 0.26 ? '1' : value < 0.56 ? '2' : '3';
+    const step = value < 0.3 ? '1' : value < 0.64 ? '2' : '3';
+    if (passScene.dataset.step === step) return;
+    passScene.dataset.step = step;
   }
 
   updateStep(0);
 
   const clock = new THREE.Clock();
   let elapsed = 0;
+  let frameId = 0;
+
+  function start() {
+    if (frameId || reduceMotion.matches || !visible || document.hidden) return;
+    clock.getDelta();
+    frameId = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    if (!frameId) return;
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+  }
 
   function frame() {
-    requestAnimationFrame(frame);
+    frameId = 0;
+    if (!visible) return;
+
     const delta = Math.min(clock.getDelta(), 0.05);
     elapsed += delta;
-
-    if (!visible) return;
+    // Laisse passer la compilation des shaders avant de juger la fluidité.
+    if (elapsed > 1) ajusterQualite(delta);
 
     progress += (target - progress) * (1 - Math.exp(-delta * 5));
     pointer.x += (pointerTarget.x - pointer.x) * (1 - Math.exp(-delta * 4));
     pointer.y += (pointerTarget.y - pointer.y) * (1 - Math.exp(-delta * 4));
 
-    if (!cardReady) {
-      renderer.render(scene, camera);
-      return;
+    if (cardReady) {
+      // Le recto se cale, le pass se retourne pendant le deuxième temps,
+      // puis le verso s'incline doucement sur le troisième.
+      const settle = smooth(0.04, 0.22, progress);
+      const flip = smooth(0.3, 0.52, progress);
+      const tilt = smooth(0.64, 0.94, progress);
+
+      card.rotation.y =
+        -0.28 + settle * 0.28 + flip * Math.PI + tilt * 0.17 + pointer.x * 0.16;
+      card.rotation.x =
+        0.08 -
+        settle * 0.03 -
+        flip * 0.03 +
+        Math.sin(elapsed * 0.7) * 0.012 +
+        pointer.y * 0.12;
+      card.rotation.z = -0.02 + Math.sin(elapsed * 0.55) * 0.008 + pointer.x * 0.02;
+      card.position.y = Math.sin(elapsed * 0.8) * 0.008 - pointer.y * 0.03;
+      card.position.x = pointer.x * 0.05;
+
+      // La lumière suit le scroll et le curseur : la bande iridescente réagit
+      glint.position.x = 1.1 + Math.sin(elapsed * 0.45) * 1.3 + pointer.x * 1.4;
+      glint.position.y = 0.6 + pointer.y * 0.9;
+      glint.position.z = 2.2;
+      glint.intensity = 9 + Math.sin(elapsed * 1.1) * 3;
+      rim.position.x = -1.8 + Math.cos(elapsed * 0.4) * 0.5;
+      rim.intensity = 7 + Math.sin(elapsed * 0.8 + 1) * 2;
+
+      shadow.position.x = card.position.x * 0.4;
+      shadow.rotation.z = -card.rotation.z * 0.5;
+
+      card.updateMatrixWorld();
+      updateFoil(elapsed);
     }
-
-    const settle = smooth(0.06, 0.24, progress);
-    const flip = smooth(0.24, 0.46, progress);
-    const tilt = smooth(0.46, 0.94, progress);
-
-    card.rotation.y =
-      -0.28 + settle * 0.28 + flip * Math.PI + tilt * 0.17 + pointer.x * 0.16;
-    card.rotation.x =
-      0.08 - settle * 0.03 - flip * 0.03 + Math.sin(elapsed * 0.7) * 0.012 + pointer.y * 0.12;
-    card.rotation.z = -0.02 + Math.sin(elapsed * 0.55) * 0.008 + pointer.x * 0.02;
-    card.position.y = Math.sin(elapsed * 0.8) * 0.008 - pointer.y * 0.03;
-    card.position.x = pointer.x * 0.05;
-
-    // La lumière suit le scroll et le curseur : la bande iridescente réagit
-    glint.position.x = 1.1 + Math.sin(elapsed * 0.45) * 1.3 + pointer.x * 1.4;
-    glint.position.y = 0.6 + pointer.y * 0.9;
-    glint.position.z = 2.2;
-    glint.intensity = 9 + Math.sin(elapsed * 1.1) * 3;
-    rim.position.x = -1.8 + Math.cos(elapsed * 0.4) * 0.5;
-    rim.intensity = 7 + Math.sin(elapsed * 0.8 + 1) * 2;
-
-    shadow.position.x = card.position.x * 0.4;
-    shadow.rotation.z = -card.rotation.z * 0.5;
-
-    card.updateMatrixWorld();
-    updateFoil(elapsed);
 
     updateStep(progress);
     renderer.render(scene, camera);
+    if (visible && !document.hidden) frameId = requestAnimationFrame(frame);
   }
 
   if (reduceMotion.matches) {
@@ -984,6 +1041,8 @@ function initPass() {
       renderer.render(scene, camera);
     }
   } else {
-    frame();
+    const rect = passScene.getBoundingClientRect();
+    visible = rect.bottom > 0 && rect.top < window.innerHeight;
+    if (visible) start();
   }
 }
