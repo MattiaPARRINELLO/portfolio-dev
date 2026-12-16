@@ -905,7 +905,7 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
 
 .pass-scene {
   position: relative;
-  height: 190svh;
+  height: 380svh;
   overflow: clip;
 }
 
@@ -952,14 +952,12 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
 }
 
 .pass-steps {
-  position: relative;
-  min-height: 8.5rem;
+  display: grid;
   margin-top: 1.5rem;
 }
 
 .pass-step {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   font-family: "Space Grotesk", sans-serif;
   font-size: var(--t-3);
   line-height: 1.3;
@@ -967,8 +965,8 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
   opacity: 0;
   visibility: hidden;
   transform: translateY(14px);
-  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease),
-    visibility 0s linear 0.5s;
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease),
+    visibility 0s linear 0.18s;
 }
 
 .pass-scene[data-step="1"] .pass-step--1,
@@ -977,7 +975,14 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition-delay: 0s;
+  transition: opacity 0.45s var(--ease) 0.16s, transform 0.45s var(--ease) 0.16s,
+    visibility 0s linear 0s;
+}
+
+.pass-step__link {
+  display: block;
+  width: fit-content;
+  margin-top: 0.9rem;
 }
 
 .pass-scene[data-face="front"] .pass__face--back,
@@ -2451,10 +2456,6 @@ html.gsap [data-reveal] {
   transform: translateY(24px);
 }
 
-html.gsap .pass-step {
-  transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2541,6 +2542,7 @@ html.gsap .pass-step {
   }
 
   .pass-steps {
+    display: block;
     min-height: 0;
   }
 
@@ -2549,6 +2551,7 @@ html.gsap .pass-step {
     opacity: 1;
     visibility: visible;
     transform: none;
+    transition: none;
     margin-top: 1rem;
   }
 }
@@ -2647,7 +2650,11 @@ html.gsap .pass-step {
   }
 
   .pass-scene {
-    height: 190svh;
+    height: 360svh;
+  }
+
+  .pass3d {
+    height: min(54svh, 30rem);
   }
 
   .pass-wrap {
@@ -2669,6 +2676,12 @@ html.gsap .pass-step {
   }
 
 
+}
+
+@media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
+  .pass-scene {
+    height: auto;
+  }
 }
 
 @media (max-width: 620px) {
