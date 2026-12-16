@@ -55,7 +55,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css?v=20261216e" />
-    <link rel="stylesheet" href="/checkmate.css?v=20261216d" />
+    <link rel="stylesheet" href="/checkmate.css?v=20261216e" />
     <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
@@ -141,8 +141,8 @@
               <div class="cm-steps">
                 <p class="cm-step" data-cm-step="1">
                   <span>Hors créneau</span>
-                  En dehors des plages de cours, rien ne tourne. Pas de navigateur
-                  ouvert, pas de requête : CheckMate regarde simplement l'horloge.
+                  Avant, il fallait rafraîchir CESAR à la main. Maintenant, hors créneau,
+                  rien ne tourne : CheckMate regarde simplement l'horloge.
                 </p>
                 <p class="cm-step" data-cm-step="2">
                   <span>La détection</span>
@@ -175,12 +175,8 @@
               </p>
             </div>
 
-            <div
-              class="cm-device"
-              role="img"
-              aria-label="Maquette du tableau de bord CheckMate : hors créneau, prochain créneau dans 45 minutes, signature enregistrée et créneaux du lundi au vendredi. Puis la fenêtre de confirmation et le compte à rebours. Enfin l'émargement signé et la chronologie de la détection à la fermeture de la fenêtre."
-            >
-              <div class="cm-window" aria-hidden="true">
+            <div class="cm-device">
+              <div class="cm-window" role="group" aria-label="Aperçu interactif de CheckMate">
                 <div class="cm-titlebar">
                   <span class="cm-mark">♟</span>
                   <span class="cm-name">CheckMate</span>
@@ -248,16 +244,32 @@
                         <span class="cm-count__bar"><i></i></span>
                       </div>
                       <div class="cm-actions">
-                        <span class="cm-btn cm-btn--primary">Je suis présent</span>
-                        <span class="cm-btn">Je suis absent</span>
-                        <span class="cm-btn cm-btn--ghost">Signer moi-même</span>
+                        <button class="cm-btn cm-btn--primary" type="button" data-cm-action="present">
+                          Je suis présent
+                        </button>
+                        <button class="cm-btn" type="button" data-cm-action="absent">
+                          Je suis absent
+                        </button>
+                        <button class="cm-btn cm-btn--ghost" type="button" data-cm-action="manual">
+                          Signer moi-même
+                        </button>
                       </div>
-                      <p class="cm-ask__note">Rien ne se signe sans ta réponse.</p>
+                      <p class="cm-ask__note" data-cm-note>Rien ne se signe sans ta réponse.</p>
                     </div>
                   </div>
 
                   <div class="cm-view" data-cm-view="3">
                     <div class="cm-card cm-card--done">
+                      <div class="cm-browser" aria-hidden="true">
+                        <div class="cm-browser__bar">
+                          <span class="cm-browser__dots"><i></i><i></i><i></i></span>
+                          <span class="cm-browser__title">Chrome for Testing</span>
+                        </div>
+                        <div class="cm-browser__body">
+                          <span class="cm-browser__url">cesar.emineo-education.fr</span>
+                          <span class="cm-browser__action">Valider l'émargement</span>
+                        </div>
+                      </div>
                       <div class="cm-row">
                         <div>
                           <p class="cm-eyebrow">Aujourd'hui · 8 décembre</p>
@@ -268,10 +280,21 @@
                       <div class="cm-signature-wrap">
                         <svg class="cm-signature" viewBox="0 0 320 76">
                           <path
+                            id="cm-sign-path"
                             class="cm-sign-path"
                             pathLength="1"
                             d="M12 56 C 24 18 38 12 48 38 C 56 58 64 58 76 34 C 86 16 96 20 102 40 C 110 60 120 52 132 30 C 144 10 160 16 154 38 C 148 55 136 56 138 40 C 142 20 170 14 184 30 C 196 44 206 54 218 40 C 230 26 244 30 254 40 C 266 52 284 46 306 28"
                           />
+                          <circle class="cm-sign-dot" cx="12" cy="56" r="3.4">
+                            <animateMotion
+                              class="cm-sign-motion"
+                              dur="1.5s"
+                              begin="indefinite"
+                              fill="freeze"
+                            >
+                              <mpath href="#cm-sign-path" />
+                            </animateMotion>
+                          </circle>
                         </svg>
                       </div>
                       <ol class="cm-timeline">
@@ -310,28 +333,47 @@
             </p>
           </div>
 
-          <dl class="facts cm-facts" data-reveal>
-            <div>
-              <dt>Langage</dt>
-              <dd>Rust 2024, après un prototype Python</dd>
+          <div class="cm-tech__side">
+            <div
+              class="cm-arch"
+              role="img"
+              aria-label="Architecture : l'interface checkmate-ui en GPUI lit l'API locale du moteur checkmate en Rust, qui pilote Chrome for Testing par CDP pour la signature."
+              data-reveal
+            >
+              <div class="cm-node">
+                <span class="cm-node__role">Interface</span>
+                <strong>checkmate-ui</strong>
+                <span class="cm-node__detail">GPUI native</span>
+              </div>
+              <span class="cm-arrow" aria-hidden="true"><i></i>API</span>
+              <div class="cm-node cm-node--core">
+                <span class="cm-node__role">Moteur</span>
+                <strong>checkmate</strong>
+                <span class="cm-node__detail">Rust, planning, état</span>
+              </div>
+              <span class="cm-arrow" aria-hidden="true"><i></i>CDP</span>
+              <div class="cm-node">
+                <span class="cm-node__role">Signature</span>
+                <strong>Chrome for Testing</strong>
+                <span class="cm-node__detail">épinglé SHA-256</span>
+              </div>
             </div>
-            <div>
-              <dt>Détection</dt>
-              <dd>HTTP toutes les 10 s, seulement sur les créneaux</dd>
-            </div>
-            <div>
-              <dt>Signature</dt>
-              <dd>CDP, Chrome for Testing épinglé et vérifié par SHA-256</dd>
-            </div>
-            <div>
-              <dt>Plateformes</dt>
-              <dd>Windows 10 et 11, Linux systemd, mises à jour intégrées</dd>
-            </div>
-            <div>
-              <dt>Réseau</dt>
-              <dd>API locale sur 127.0.0.1, protégée par un jeton</dd>
-            </div>
-          </dl>
+
+            <dl class="facts cm-facts" data-reveal>
+              <div>
+                <dt>Détection</dt>
+                <dd>HTTP toutes les 10 s, seulement sur les créneaux</dd>
+              </div>
+              <div>
+                <dt>Plateformes</dt>
+                <dd>Windows 10 et 11, Linux systemd, mises à jour SHA-256</dd>
+              </div>
+              <div>
+                <dt>Réseau</dt>
+                <dd>API locale sur 127.0.0.1, protégée par un jeton</dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </section>
     </main>
@@ -389,6 +431,6 @@
     <script src="/main.js?v=20261216a"></script>
     <script src="/footer.js?v=20261215b"></script>
     <script src="/curseur.js?v=20261216a"></script>
-    <script src="/checkmate.js?v=20261216a"></script>
+    <script src="/checkmate.js?v=20261216b"></script>
   </body>
 </html>
