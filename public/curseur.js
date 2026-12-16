@@ -89,6 +89,7 @@
   };
 
   const render = () => {
+    frame = 0;
     let x = pointerX;
     let y = pointerY;
     let width;
@@ -112,6 +113,15 @@
     cursor.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0)`;
     shape.style.width = `${width.toFixed(0)}px`;
     shape.style.height = `${height.toFixed(0)}px`;
+
+    // Une fois le point arrivé à destination, plus rien à recalculer.
+    if (Math.abs(x - currentX) > 0.15 || Math.abs(y - currentY) > 0.15) {
+      frame = requestAnimationFrame(render);
+    }
+  };
+
+  const request = () => {
+    if (!active || frame) return;
     frame = requestAnimationFrame(render);
   };
 
@@ -135,10 +145,10 @@
         currentY = pointerY;
         root.classList.add('curseur-actif');
         cursor.dataset.visible = 'oui';
-        frame = requestAnimationFrame(render);
       }
 
       detect(event.target instanceof Element ? event.target : null);
+      request();
     },
     { passive: true }
   );
@@ -146,7 +156,9 @@
   window.addEventListener(
     'scroll',
     () => {
-      if (active) detect(document.elementFromPoint(pointerX, pointerY));
+      if (!active) return;
+      detect(document.elementFromPoint(pointerX, pointerY));
+      request();
     },
     { passive: true }
   );
@@ -155,7 +167,9 @@
     'resize',
     () => {
       lastKey = undefined;
-      if (active) detect(document.elementFromPoint(pointerX, pointerY));
+      if (!active) return;
+      detect(document.elementFromPoint(pointerX, pointerY));
+      request();
     },
     { passive: true }
   );
