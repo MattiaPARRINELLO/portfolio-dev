@@ -6,8 +6,12 @@ const compression = require('compression');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Compression middleware
-app.use(compression());
+// Compression middleware (le GLB de la régie pèse 4 Mo : on le compresse aussi)
+app.use(
+  compression({
+    filter: (req, res) => req.path.endsWith('.glb') || compression.filter(req, res),
+  })
+);
 
 // Bloquer l'accès aux fichiers sensibles AVANT le middleware statique.
 // Express ne sert que public/, mais Passenger sert le dossier de l'app via
