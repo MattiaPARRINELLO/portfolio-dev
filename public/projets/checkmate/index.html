@@ -55,7 +55,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css?v=20261216e" />
-    <link rel="stylesheet" href="/checkmate.css?v=20261216b" />
+    <link rel="stylesheet" href="/checkmate.css?v=20261216c" />
     <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
@@ -300,29 +300,13 @@
         <div class="track__body cm-tech__body">
           <div class="track__text">
             <p class="big">
-              CheckMate est né en Python : un premier prototype pour ne plus rater le
-              bouton d'émargement. Aujourd'hui, le moteur et l'interface sont deux
-              binaires Rust, et l'application s'installe comme un vrai logiciel de bureau.
+              Né en Python comme prototype, CheckMate est aujourd'hui deux binaires Rust :
+              un moteur qui surveille CESAR et signe par CDP, une interface GPUI pour le
+              tableau de bord et la confirmation.
             </p>
-            <p>
-              Le moteur <code class="cm-code">checkmate</code> porte le planning, la
-              détection HTTP, la signature par CDP, les mises à jour et l'API locale.
-              L'interface <code class="cm-code">checkmate-ui</code>, en GPUI, affiche le
-              tableau de bord, la fenêtre de confirmation et l'icône de notification.
-            </p>
-            <p>
-              Pendant un créneau, la détection recharge CESAR toutes les dix secondes.
-              Hors créneau, aucun navigateur ne tourne. Le Chrome for Testing utilisé
-              pour signer est épinglé et vérifié par son SHA-256.
-            </p>
-            <p>
-              Ce que CheckMate ne fait pas : signer sans confirmation, contourner un
-              CAPTCHA ou une double authentification, ou décider à ma place. Je dois être
-              en cours ; l'outil sert seulement à ne pas rater le créneau.
-            </p>
-            <p class="cm-disclaimer">
-              Projet personnel, sans lien avec CESAR ou Emineo Education. Code sous
-              licence MIT.
+            <p class="cm-note">
+              Rien ne se signe sans confirmation. Pas de contournement de CAPTCHA ou de
+              double authentification. Projet personnel, sans lien avec CESAR ou Emineo.
             </p>
           </div>
 
@@ -330,10 +314,6 @@
             <div>
               <dt>Langage</dt>
               <dd>Rust 2024, après un prototype Python</dd>
-            </div>
-            <div>
-              <dt>Interface</dt>
-              <dd>GPUI native, deux binaires checkmate et checkmate-ui</dd>
             </div>
             <div>
               <dt>Détection</dt>
@@ -345,11 +325,7 @@
             </div>
             <div>
               <dt>Plateformes</dt>
-              <dd>Windows 10 et 11, Linux systemd</dd>
-            </div>
-            <div>
-              <dt>Mises à jour</dt>
-              <dd>Depuis l'application, SHA-256, canal stable ou beta</dd>
+              <dd>Windows 10 et 11, Linux systemd, mises à jour intégrées</dd>
             </div>
             <div>
               <dt>Réseau</dt>
@@ -357,33 +333,6 @@
             </div>
           </dl>
         </div>
-
-        <ul class="cm-pillars" data-reveal>
-          <li>
-            <p class="cm-pillars__num">01</p>
-            <h3>Moteur</h3>
-            <p>
-              Planning, détection HTTP, signature CDP, mises à jour, état et API locale :
-              un seul processus Rust.
-            </p>
-          </li>
-          <li>
-            <p class="cm-pillars__num">02</p>
-            <h3>Interface</h3>
-            <p>
-              GPUI native : tableau de bord, fenêtre de confirmation séparée, icône de
-              zone de notification et notifications système.
-            </p>
-          </li>
-          <li>
-            <p class="cm-pillars__num">03</p>
-            <h3>Navigateur</h3>
-            <p>
-              Chrome for Testing épinglé, profil dédié, tracé rejoué en événements
-              pointeur, puis fenêtre refermée.
-            </p>
-          </li>
-        </ul>
       </section>
     </main>
 

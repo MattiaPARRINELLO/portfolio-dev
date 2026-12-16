@@ -555,13 +555,16 @@
 /* ── Sous le capot ── */
 
 .cm-tech__body {
-  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
 }
 
-.cm-code {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.88em;
-  color: var(--cue, var(--accent));
+.cm-note {
+  max-width: 36rem;
+  margin-top: 1.2rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid rgba(183, 156, 255, 0.4);
+  color: var(--muted);
+  line-height: 1.55;
 }
 
 .cm-facts {
@@ -570,46 +573,6 @@
 
 .cm-facts dd {
   max-width: 30ch;
-}
-
-.cm-disclaimer {
-  font-size: var(--t-5);
-  color: var(--muted);
-}
-
-.cm-pillars {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.25rem, 3vw, 2.5rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cm-pillars li {
-  padding-top: 1rem;
-  border-top: 1px solid rgba(183, 156, 255, 0.26);
-}
-
-.cm-pillars__num {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: var(--t-5);
-  color: var(--cue, var(--accent));
-}
-
-.cm-pillars h3 {
-  margin-top: 0.55rem;
-  font-family: "Space Grotesk", "Inter", sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.25rem, 1rem + 0.6vw, 1.6rem);
-  letter-spacing: -0.02em;
-}
-
-.cm-pillars p {
-  margin-top: 0.5rem;
-  max-width: 34ch;
-  color: var(--muted);
-  line-height: 1.5;
 }
 
 /* ── Adaptations ── */
@@ -634,9 +597,6 @@
     justify-self: center;
   }
 
-  .cm-pillars {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 700px) {
