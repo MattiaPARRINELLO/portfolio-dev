@@ -27,8 +27,9 @@ Le portfolio est construit comme une setlist de concert : cinq morceaux, un rapp
 - ✅ Affiche plein cadre, nom en pleine largeur
 - ✅ Pass backstage en 3D : épaisseur réelle, foil iridescent, il se retourne au scroll
 - ✅ Lumière de salle en canvas, teintée par morceau (bleu sur le pass, rouge sur le rappel)
-- ✅ Deux cartes projets sur la home, avec capture et liens
+- ✅ Trois cartes projets sur la home, avec capture et liens
 - ✅ Étude de cas Backstage : interface de chat qui s'écrit au scroll (question, réflexion, réponse avec sa source)
+- ✅ Étude de cas CheckMate : maquette native du tableau de bord, de la confirmation et de la signature rejouée
 - ✅ Étude de cas Gymshark-Sync : scène 3D de neuf roues dentées
 - ✅ Parcours en `git log` avec branches colorées
 - ✅ Photos avec artiste, salle, date et réglages, fiche plein écran au clic
@@ -54,6 +55,7 @@ npm start
 | `/` | Accueil, setlist et projets |
 | `/projets` | Index des études de cas |
 | `/projets/backstage` | Étude de cas Backstage |
+| `/projets/checkmate` | Étude de cas CheckMate |
 | `/projets/gymshark-sync` | Étude de cas Gymshark-Sync |
 | `/cv-alternance` | CV en PDF, URL stable |
 | inconnue | 404 HTML, ou 404 JSON sous `/api/*` |

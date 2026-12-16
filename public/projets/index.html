@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Deux études de cas : Backstage, l'outil du quotidien, et Gymshark-Sync, l'assistant interne sur LLM local."
+      content="Trois études de cas : Backstage, l'outil du quotidien, CheckMate, l'émargement après confirmation, et Gymshark-Sync, l'assistant interne sur LLM local."
     />
     <meta name="darkreader-lock" />
     <meta name="author" content="Mattia Parrinello" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Projets et études de cas · Mattia Parrinello" />
     <meta
       property="og:description"
-      content="Deux études de cas : Backstage, l'outil du quotidien, et Gymshark-Sync, l'assistant interne sur LLM local."
+      content="Trois études de cas : Backstage, l'outil du quotidien, CheckMate, l'émargement après confirmation, et Gymshark-Sync, l'assistant interne sur LLM local."
     />
     <meta property="og:url" content="https://dev.mprnl.fr/projets" />
     <meta property="og:image" content="https://dev.mprnl.fr/assets/images/og-cover.png" />
@@ -35,7 +35,7 @@
     <meta name="twitter:title" content="Projets et études de cas · Mattia Parrinello" />
     <meta
       name="twitter:description"
-      content="Backstage, l'outil du quotidien, et Gymshark-Sync, l'assistant interne sur LLM local."
+      content="Backstage, l'outil du quotidien, CheckMate, l'émargement après confirmation, et Gymshark-Sync, l'assistant interne sur LLM local."
     />
     <meta name="twitter:image" content="https://dev.mprnl.fr/assets/images/og-cover.png" />
 
@@ -54,7 +54,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/styles.css?v=20261216d" />
+    <link rel="stylesheet" href="/styles.css?v=20261216e" />
     <script src="/transitions.js?v=20261215j"></script>
 
     <script type="application/ld+json">
@@ -78,7 +78,7 @@
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         "name": "Projets et études de cas",
-        "description": "Deux études de cas : Backstage, l'outil du quotidien, et Gymshark-Sync, l'assistant interne sur LLM local.",
+        "description": "Trois études de cas : Backstage, l'outil du quotidien, CheckMate, l'émargement après confirmation, et Gymshark-Sync, l'assistant interne sur LLM local.",
         "url": "https://dev.mprnl.fr/projets",
         "isPartOf": {
           "@type": "WebSite",
@@ -93,6 +93,15 @@
             "programmingLanguage": ["TypeScript", "React", "Next.js", "Node.js"],
             "codeRepository": "https://github.com/MattiaPARRINELLO/backstage",
             "url": "https://dev.mprnl.fr/projets/backstage",
+            "author": { "@type": "Person", "name": "Mattia Parrinello" }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "CheckMate, application de bureau pour l'émargement CESAR",
+            "description": "Application de bureau née en Python et réécrite en Rust : surveillance des créneaux CESAR, notification, signature rejouée par CDP après confirmation. Windows et Linux.",
+            "programmingLanguage": ["Rust", "Python"],
+            "codeRepository": "https://github.com/MattiaPARRINELLO/autologin",
+            "url": "https://dev.mprnl.fr/projets/checkmate",
             "author": { "@type": "Person", "name": "Mattia Parrinello" }
           },
           {
@@ -125,15 +134,16 @@
         <p class="project__eyebrow">Études de cas</p>
         <h1 class="project__title">Projets</h1>
         <p class="project__sub">
-          Deux projets, deux pages : Backstage, l'outil que j'utilise tous les matins, et
-          Gymshark-Sync, l'assistant interne sur modèle local.
+          Trois projets, trois pages : Backstage, l'outil que j'utilise tous les matins,
+          CheckMate, l'émargement CESAR après confirmation, et Gymshark-Sync, l'assistant
+          interne sur modèle local.
         </p>
       </div>
     </header>
 
     <main id="main">
       <section class="projets" aria-labelledby="projets-title">
-        <h2 class="sr-only" id="projets-title">Les deux études de cas</h2>
+        <h2 class="sr-only" id="projets-title">Les trois études de cas</h2>
 
         <ul class="projets__list">
           <li class="projet">
@@ -159,6 +169,35 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   >Ouvrir l'app</a
+                >
+              </p>
+            </div>
+          </li>
+
+          <li class="projet">
+            <a class="projet__media projet__media--checkmate" href="/projets/checkmate" data-curseur="voir" data-curseur-texte="Lire">
+              <img
+                src="/assets/projects/checkmate-dashboard.webp"
+                alt="Tableau de bord de CheckMate : hors créneau, prochain créneau et signature enregistrée"
+                width="1400"
+                height="875"
+              />
+            </a>
+            <div class="projet__body">
+              <h3 class="projet__name">CheckMate</h3>
+              <p class="projet__desc">
+                Née en Python et réécrite en Rust, elle surveille les créneaux CESAR et
+                signe l'émargement après confirmation. Windows et Linux, mises à jour
+                intégrées.
+              </p>
+              <p class="projet__links">
+                <a class="link" href="/projets/checkmate">Voir l'étude de cas</a>
+                <a
+                  class="link"
+                  href="https://github.com/MattiaPARRINELLO/autologin/releases/latest"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Télécharger</a
                 >
               </p>
             </div>
@@ -225,6 +264,7 @@
               <a class="cinema-footer__link" href="/">Accueil</a>
               <a class="cinema-footer__link" href="/projets">Tous les projets</a>
               <a class="cinema-footer__link" href="/projets/backstage">Backstage</a>
+              <a class="cinema-footer__link" href="/projets/checkmate">CheckMate</a>
               <a class="cinema-footer__link" href="/projets/gymshark-sync">Gymshark-Sync</a>
               <a class="cinema-footer__link" href="/#journal">Le journal</a>
               <a class="cinema-footer__link" href="/#projections">Photos</a>

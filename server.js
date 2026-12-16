@@ -64,6 +64,10 @@ app.get(['/projets/backstage', '/projets/backstage/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'projets', 'backstage', 'index.html'));
 });
 
+app.get(['/projets/checkmate', '/projets/checkmate/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'projets', 'checkmate', 'index.html'));
+});
+
 app.get(['/projets/gymshark-sync', '/projets/gymshark-sync/'], (req, res) => {
   res.sendFile(
     path.join(__dirname, 'public', 'projets', 'gymshark-sync', 'index.html')
