@@ -2456,6 +2456,16 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
   transition: transform 0.6s var(--ease);
 }
 
+/* La maquette CheckMate est plus large : on la montre entière dans le cadre. */
+.projet__media--checkmate {
+  background: #14111f;
+}
+
+.projet__media--checkmate img {
+  object-fit: contain;
+  object-position: center;
+}
+
 .projet__media:hover img,
 .projet__media:focus-visible img {
   transform: scale(1.02);
