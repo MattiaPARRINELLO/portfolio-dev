@@ -7,6 +7,7 @@
 
 import * as THREE from '/vendor/three.module.min.js';
 import { GLTFLoader } from '/vendor/GLTFLoader.js';
+import { mergeGeometries } from '/vendor/BufferGeometryUtils.js';
 import { EffectComposer } from '/vendor/postprocessing/EffectComposer.js';
 import { RenderPass } from '/vendor/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '/vendor/postprocessing/UnrealBloomPass.js';
@@ -160,7 +161,7 @@ async function demarrer() {
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
@@ -199,7 +200,7 @@ async function demarrer() {
 
     /* Bloom doux : les sources chaudes débordent un peu, sans halo dessiné */
     composer = new EffectComposer(renderer);
-    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     composer.setSize(window.innerWidth, window.innerHeight);
     composer.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.55, 0.84);
@@ -392,13 +393,57 @@ async function demarrer() {
     majChargement(0.94);
     const model = gltf.scene;
     scene.add(model);
+    model.updateMatrixWorld(true);
 
-    /* Ombres : tout reçoit, tout projette sauf le sol (qui reçoit seulement) */
+    /* Fusion des meshes statiques par matériau : 539 objets -> une trentaine de lots */
+    const lots = new Map();
+    const aFusionner = [];
     model.traverse((obj) => {
       if (!obj.isMesh) return;
-      obj.receiveShadow = true;
-      obj.castShadow = obj.name !== 'Sol';
+      if (/^Fader_\d+_(Base|Cap|Repere)$/.test(obj.name)) return;
+      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (!mat) return;
+      const cle = mat.name || mat.uuid;
+      if (!lots.has(cle)) lots.set(cle, { mat, geometries: [] });
+      let g = obj.geometry.clone();
+      if (g.index) {
+        const nonIndexe = g.toNonIndexed();
+        g.dispose();
+        g = nonIndexe;
+      }
+      for (const attr of Object.keys(g.attributes)) {
+        if (attr !== 'position' && attr !== 'normal') g.deleteAttribute(attr);
+      }
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.applyMatrix4(obj.matrixWorld);
+      lots.get(cle).geometries.push(g);
+      aFusionner.push(obj);
     });
+    for (const obj of aFusionner) {
+      obj.parent?.remove(obj);
+      obj.geometry.dispose();
+    }
+    const statique = new THREE.Group();
+    statique.name = 'RegieStatique';
+    for (const { mat, geometries } of lots.values()) {
+      const geo = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, mat);
+      if (geometries.length > 1) for (const g of geometries) g.dispose();
+      statique.add(mesh);
+    }
+    scene.add(statique);
+    const racines = [model, statique];
+
+    /* Ombres : tout reçoit, tout projette sauf le sol (qui reçoit seulement) */
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.receiveShadow = true;
+        obj.castShadow = obj.name !== 'Sol' && obj.material?.name !== 'Sol';
+      });
+    }
 
     /* Projection de boîte pour plaquer la texture d'usure sur tout le matériel */
     const uvDeBoite = (geometrie, echelle) => {
@@ -430,11 +475,13 @@ async function demarrer() {
       }
       geometrie.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     };
-    model.traverse((obj) => {
-      if (!obj.isMesh) return;
-      uvDeBoite(obj.geometry, 1.35);
-      obj.geometry.getAttribute('uv').needsUpdate = true;
-    });
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        uvDeBoite(obj.geometry, 1.35);
+        obj.geometry.getAttribute('uv').needsUpdate = true;
+      });
+    }
 
     const usure = await new THREE.TextureLoader().loadAsync('/assets/regie/usure.png');
     usure.wrapS = THREE.RepeatWrapping;
@@ -457,13 +504,15 @@ async function demarrer() {
 
     /* ── Matériaux et objets animés ── */
     const mats = new Map();
-    model.traverse((obj) => {
-      if (!obj.isMesh) return;
-      const list = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of list) {
-        if (m && m.name && !mats.has(m.name)) mats.set(m.name, m);
-      }
-    });
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of list) {
+          if (m && m.name && !mats.has(m.name)) mats.set(m.name, m);
+        }
+      });
+    }
     const capMats = Object.keys(COULEURS).map((nom) => ({ nom, mat: mats.get(`Cap_${nom}`) }));
     const barMats = [...mats.entries()]
       .filter(([nom]) => nom.startsWith('Ecran_Barre_'))
@@ -473,6 +522,9 @@ async function demarrer() {
     const lentilleMat = mats.get('Lentille');
 
     appliquerUsure();
+    /* Les ombres sont figées : seuls quelques faders bougent de quelques centimètres */
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
 
     const faders = [];
     for (let i = 1; i <= 10; i++) {
