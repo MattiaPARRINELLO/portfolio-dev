@@ -7,6 +7,10 @@
 
 import * as THREE from '/vendor/three.module.min.js';
 import { GLTFLoader } from '/vendor/GLTFLoader.js';
+import { EffectComposer } from '/vendor/postprocessing/EffectComposer.js';
+import { RenderPass } from '/vendor/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/vendor/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from '/vendor/postprocessing/OutputPass.js';
 
 const root = document.documentElement;
 const voile = document.getElementById('ouverture');
@@ -49,6 +53,7 @@ async function demarrer() {
   let renderer;
   let scene;
   let camera;
+  let composer;
   let raf = 0;
   let fini = false;
   let echeance = window.setTimeout(() => finir(true), 9000);
@@ -92,6 +97,7 @@ async function demarrer() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -109,7 +115,9 @@ async function demarrer() {
         varying float vLong;
         varying vec3 vNormale;
         varying vec3 vVue;
+        varying vec3 vLocal;
         void main() {
+          vLocal = position;
           vLong = clamp(-position.y / ${longueur.toFixed(3)}, 0.0, 1.0);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vNormale = normalize(normalMatrix * normal);
@@ -123,10 +131,12 @@ async function demarrer() {
         varying float vLong;
         varying vec3 vNormale;
         varying vec3 vVue;
+        varying vec3 vLocal;
         void main() {
-          float bord = pow(abs(dot(normalize(vNormale), normalize(vVue))), 1.8);
-          float fuite = smoothstep(0.0, 0.06, vLong) * (1.0 - smoothstep(0.62, 1.0, vLong));
-          float a = bord * fuite * uOpacity;
+          float bord = pow(abs(dot(normalize(vNormale), normalize(vVue))), 2.4);
+          float fuite = smoothstep(0.02, 0.16, vLong) * (1.0 - smoothstep(0.58, 1.0, vLong));
+          float poussiere = 0.78 + 0.22 * sin(vLocal.y * 9.0 + sin(vLocal.x * 6.0) * 1.7) * sin(vLocal.z * 5.0);
+          float a = bord * fuite * poussiere * uOpacity;
           gl_FragColor = vec4(uColor * a, a);
         }
       `,
@@ -146,13 +156,13 @@ async function demarrer() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.02;
     renderer.setClearColor(0x070607, 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x070607, 0.085);
+    scene.fog = new THREE.FogExp2(0x070607, 0.065);
 
     camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.05, 30);
 
@@ -173,82 +183,66 @@ async function demarrer() {
       mesh.rotation.set(...rotation);
       envScene.add(mesh);
     };
-    panneauEnv(3.2, 2.0, 1.1, [-2.4, 2.4, 1.6], [0.9, 0, 0.5], 2.4, 1.4);
-    panneauEnv(0.35, 0.55, 1.3, [2.8, 2.0, -1.6], [0.8, 0, -0.6], 2.2, 1.6);
-    panneauEnv(1.5, 0.25, 0.15, [-1.8, 0.5, -3.4], [1.3, 0, 0.2], 1.8, 0.5);
+    panneauEnv(1.7, 1.05, 0.55, [-2.4, 2.4, 1.6], [0.9, 0, 0.5], 2.4, 1.4);
+    panneauEnv(0.22, 0.36, 0.8, [2.8, 2.0, -1.6], [0.8, 0, -0.6], 2.2, 1.6);
+    panneauEnv(0.8, 0.14, 0.08, [-1.8, 0.5, -3.4], [1.3, 0, 0.2], 1.8, 0.5);
     scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.55;
     pmrem.dispose();
 
-    const textureLueur = (() => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
-      return new THREE.CanvasTexture(c);
-    })();
-    const creerLueur = (couleur, taille) => {
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: textureLueur,
-          color: couleur,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      sprite.scale.setScalar(taille);
-      sprite.renderOrder = 9;
-      scene.add(sprite);
-      return sprite;
-    };
-    const lueurLampe = creerLueur(0xffc890, 0.34);
-    const lueurProjGauche = creerLueur(0xffbe80, 0.75);
-    const lueurProjDroit = creerLueur(0x9ab8ff, 0.65);
+    /* Bloom doux : les sources chaudes débordent un peu, sans halo dessiné */
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.55, 0.84);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
 
     /* ── Lumières ── */
-    const hemi = new THREE.HemisphereLight(0x46587a, 0x050505, 0.03);
+    const hemi = new THREE.HemisphereLight(0x46587a, 0x050505, 0.02);
     scene.add(hemi);
 
     /* La lampe col-de-cygne : seule source qui projette une ombre */
-    const lampe = new THREE.SpotLight(0xffc38a, 0, 6, THREE.MathUtils.degToRad(64), 0.55, 1.6);
+    const lampe = new THREE.SpotLight(0xffb066, 0, 4.5, THREE.MathUtils.degToRad(58), 0.7, 2);
     lampe.position.set(-0.4, 1.27, 0.04);
     lampe.target.position.set(0.04, 0.9, -0.02);
     lampe.castShadow = true;
-    lampe.shadow.mapSize.set(1024, 1024);
+    lampe.shadow.mapSize.set(2048, 2048);
     lampe.shadow.camera.near = 0.15;
     lampe.shadow.camera.far = 4;
-    lampe.shadow.bias = -0.0015;
-    lampe.shadow.normalBias = 0.012;
-    lampe.shadow.radius = 4;
+    lampe.shadow.bias = -0.0006;
+    lampe.shadow.normalBias = 0.02;
+    lampe.shadow.radius = 5;
     scene.add(lampe, lampe.target);
 
     /* Contre-jour froid, très bas, pour détacher les arêtes */
-    const contre = new THREE.SpotLight(0x6f8fd8, 0, 8, THREE.MathUtils.degToRad(50), 0.7, 1.4);
+    const contre = new THREE.SpotLight(0x6f8fd8, 0, 8, THREE.MathUtils.degToRad(50), 0.75, 2);
     contre.position.set(1.6, 2.3, -1.6);
     contre.target.position.set(-0.1, 0.9, 0.1);
     scene.add(contre, contre.target);
 
     /* Les deux projecteurs du fond */
-    const projGauche = new THREE.SpotLight(0xffb26e, 0, 9, THREE.MathUtils.degToRad(40), 0.65, 1.3);
+    const projGauche = new THREE.SpotLight(0xffb066, 0, 11, THREE.MathUtils.degToRad(25), 0.8, 2);
+    projGauche.castShadow = true;
+    projGauche.shadow.mapSize.set(1024, 1024);
+    projGauche.shadow.camera.near = 0.5;
+    projGauche.shadow.camera.far = 12;
+    projGauche.shadow.bias = -0.002;
+    projGauche.shadow.normalBias = 0.02;
+    projGauche.shadow.radius = 4;
     projGauche.position.set(-0.9, 2.6, -2.08);
     projGauche.target.position.set(0.08, 0.88, 0.12);
     scene.add(projGauche, projGauche.target);
 
-    const projDroit = new THREE.SpotLight(0x9ab8ff, 0, 9, THREE.MathUtils.degToRad(38), 0.7, 1.3);
+    const projDroit = new THREE.SpotLight(0x86aaff, 0, 11, THREE.MathUtils.degToRad(24), 0.85, 2);
     projDroit.position.set(0.9, 2.6, -2.08);
     projDroit.target.position.set(-0.32, 0.9, 0.3);
     scene.add(projDroit, projDroit.target);
 
     /* Faisceaux visibles */
-    const faisceauChaud = creerFaisceau(0xffc48a, 4.4, 1.15);
-    const faisceauFroid = creerFaisceau(0x8fb4ff, 4.4, 1.05);
+    const faisceauChaud = creerFaisceau(0xffb878, 4.2, 0.95);
+    const faisceauFroid = creerFaisceau(0x8fb4ff, 4.2, 0.85);
     scene.add(faisceauChaud, faisceauFroid);
     const posGauche = projGauche.position.clone();
     const posDroite = projDroit.position.clone();
@@ -341,25 +335,8 @@ async function demarrer() {
     const ledMat = mats.get('Led_Blanc');
     const ecranMat = mats.get('Ecran');
     const lentilleMat = mats.get('Lentille');
-    if (lentilleMat) {
-      lentilleMat.emissive.set(0xffc48a);
-      lentilleMat.emissiveIntensity = 0.15;
-    }
-    if (ecranMat) ecranMat.emissiveIntensity = 0.25;
-    if (ledMat) ledMat.emissiveIntensity = 0.4;
 
     appliquerUsure();
-    model.updateMatrixWorld(true);
-    const posLentille = new THREE.Vector3();
-    const placerLueur = (sprite, nomObjet) => {
-      const objet = model.getObjectByName(nomObjet);
-      if (!objet) return;
-      objet.getWorldPosition(posLentille);
-      sprite.position.copy(posLentille);
-    };
-    placerLueur(lueurLampe, 'Lampe_Lentille');
-    placerLueur(lueurProjGauche, 'Projecteur_1_Lentille');
-    placerLueur(lueurProjDroit, 'Projecteur_2_Lentille');
 
     const faders = [];
     for (let i = 1; i <= 10; i++) {
@@ -391,7 +368,7 @@ async function demarrer() {
     const rendre = (t) => {
       /* La lampe s'allume doucement */
       const lampeNiveau = doux((t - 0.05) / 1.0);
-      lampe.intensity = 4.2 * lampeNiveau;
+      lampe.intensity = 6.0 * lampeNiveau;
 
       /* Faders : montée calme, plus lente que la lumière */
       const niveaux = new Map();
@@ -407,42 +384,40 @@ async function demarrer() {
         if (!mat) continue;
         const niveau = niveaux.get(nom) || 0;
         /* Seuls le rouge et l'ambre s'allument ; les autres restent sourds */
-        mat.emissiveIntensity = ALLUMEES.has(nom) ? 0.18 + niveau * 1.25 : 0.06;
+        if (mat.emissive) mat.emissive.setHex(COULEURS[nom]);
+        mat.emissiveIntensity = ALLUMEES.has(nom) ? 0.1 + niveau * 0.85 : 0.03;
       }
 
       /* Écran : les barres s'allument en cascade, sans scintillement */
       barMats.forEach((mat, i) => {
         const d = 0.35 + (i % 7) * 0.08 + Math.floor(i / 7) * 0.2;
         const p = doux((t - d) / 0.45);
-        mat.emissiveIntensity = 0.12 + p * 1.15;
+        mat.emissiveIntensity = 0.06 + p * 0.95;
       });
-      if (ecranMat) ecranMat.emissiveIntensity = 0.2 + 0.45 * doux((t - 0.2) / 1.4);
-      if (ledMat) ledMat.emissiveIntensity = 0.4 + 0.9 * doux(t / 1.5);
+      if (ecranMat) ecranMat.emissiveIntensity = 0.12 + 0.22 * doux((t - 0.2) / 1.4);
+      if (ledMat) ledMat.emissiveIntensity = 0.15 + 0.7 * doux(t / 1.5);
 
       /* La salle s'allume : le faisceau chaud balaie vers la console */
       const salle = doux((t - 2.35) / 0.8);
       const balayage = ease((t - 2.3) / 1.2);
       cibleBalayage.lerpVectors(departBalayage, cibleChaude, balayage);
       projGauche.target.position.copy(cibleBalayage);
-      projGauche.intensity = 16 * salle;
-      projDroit.intensity = 11 * doux((t - 2.6) / 0.85);
-      contre.intensity = 3.2 * doux((t - 2.2) / 1.5);
-      hemi.intensity = 0.03 + 0.16 * salle;
-      if (lentilleMat) lentilleMat.emissiveIntensity = 0.15 + 6 * salle;
-      lueurLampe.material.opacity = 0.55 * lampeNiveau;
-      lueurProjGauche.material.opacity = 0.7 * salle;
-      lueurProjDroit.material.opacity = 0.55 * doux((t - 2.6) / 0.85);
+      projGauche.intensity = 70 * salle;
+      projDroit.intensity = 50 * doux((t - 2.6) / 0.85);
+      contre.intensity = 9 * doux((t - 2.2) / 1.5);
+      hemi.intensity = 0.02 + 0.08 * salle;
+      if (lentilleMat) lentilleMat.emissiveIntensity = 0.1 + 2.0 * salle;
 
       /* Faisceaux : orientés vers leur cible, opacité pilotée par la salle */
       direction.copy(cibleBalayage).sub(posGauche);
       faisceauChaud.position.copy(posGauche);
       faisceauChaud.quaternion.setFromUnitVectors(bas, direction.clone().normalize());
-      faisceauChaud.material.uniforms.uOpacity.value = 0.62 * salle;
+      faisceauChaud.material.uniforms.uOpacity.value = 0.2 * salle;
 
       direction.copy(cibleFroide).sub(posDroite);
       faisceauFroid.position.copy(posDroite);
       faisceauFroid.quaternion.setFromUnitVectors(bas, direction.clone().normalize());
-      faisceauFroid.material.uniforms.uOpacity.value = 0.32 * doux((t - 2.6) / 0.85);
+      faisceauFroid.material.uniforms.uOpacity.value = 0.1 * doux((t - 2.6) / 0.85);
 
       /* La caméra lève la tête vers les projecteurs */
       const levee = ease((t - 2.55) / 1.35);
@@ -463,7 +438,7 @@ async function demarrer() {
       if (!horloge.t0) horloge.t0 = maintenant;
       horloge.t = (maintenant - horloge.t0) / 1000;
       rendre(Math.min(horloge.t, DUREE));
-      renderer.render(scene, camera);
+      composer.render();
       if (horloge.t >= DUREE) {
         fini = true;
         window.clearTimeout(echeance);
@@ -480,7 +455,7 @@ async function demarrer() {
     camera.position.copy(camDepart);
     camera.lookAt(cibleDepart);
     rendre(0);
-    renderer.render(scene, camera);
+    composer.render();
 
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKey);
