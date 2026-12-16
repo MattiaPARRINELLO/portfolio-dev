@@ -7,6 +7,11 @@
 
 import * as THREE from '/vendor/three.module.min.js';
 import { GLTFLoader } from '/vendor/GLTFLoader.js';
+import { mergeGeometries } from '/vendor/BufferGeometryUtils.js';
+import { EffectComposer } from '/vendor/postprocessing/EffectComposer.js';
+import { RenderPass } from '/vendor/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/vendor/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from '/vendor/postprocessing/OutputPass.js';
 
 const root = document.documentElement;
 const voile = document.getElementById('ouverture');
@@ -34,6 +39,7 @@ function terminer() {
 
 function fermer(vite = false) {
   if (!voile) return terminer();
+  voile.classList.add('est-prete');
   if (vite) voile.style.transitionDuration = '0.18s';
   root.classList.add('ouverture-levee');
   window.setTimeout(terminer, vite ? 200 : 780);
@@ -49,6 +55,11 @@ async function demarrer() {
   let renderer;
   let scene;
   let camera;
+  let composer;
+  const barre = voile.querySelector('.ouverture__barre');
+  const majChargement = (p) => {
+    if (barre) barre.style.transform = `scaleX(${Math.min(1, Math.max(0.06, p)).toFixed(3)})`;
+  };
   let raf = 0;
   let fini = false;
   let echeance = window.setTimeout(() => finir(true), 9000);
@@ -92,6 +103,7 @@ async function demarrer() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -104,12 +116,15 @@ async function demarrer() {
       uniforms: {
         uColor: { value: new THREE.Color(couleur) },
         uOpacity: { value: 0 },
+        uTemps: { value: 0 },
       },
       vertexShader: `
         varying float vLong;
         varying vec3 vNormale;
         varying vec3 vVue;
+        varying vec3 vLocal;
         void main() {
+          vLocal = position;
           vLong = clamp(-position.y / ${longueur.toFixed(3)}, 0.0, 1.0);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vNormale = normalize(normalMatrix * normal);
@@ -120,13 +135,16 @@ async function demarrer() {
       fragmentShader: `
         uniform vec3 uColor;
         uniform float uOpacity;
+        uniform float uTemps;
         varying float vLong;
         varying vec3 vNormale;
         varying vec3 vVue;
+        varying vec3 vLocal;
         void main() {
-          float bord = pow(abs(dot(normalize(vNormale), normalize(vVue))), 1.8);
-          float fuite = smoothstep(0.0, 0.06, vLong) * (1.0 - smoothstep(0.62, 1.0, vLong));
-          float a = bord * fuite * uOpacity;
+          float bord = pow(abs(dot(normalize(vNormale), normalize(vVue))), 2.4);
+          float fuite = smoothstep(0.02, 0.16, vLong) * (1.0 - smoothstep(0.58, 1.0, vLong));
+          float poussiere = 0.78 + 0.22 * sin(vLocal.y * 9.0 + sin(vLocal.x * 6.0) * 1.7 + uTemps * 0.6) * sin(vLocal.z * 5.0 + uTemps * 0.3);
+          float a = bord * fuite * poussiere * uOpacity;
           gl_FragColor = vec4(uColor * a, a);
         }
       `,
@@ -143,16 +161,16 @@ async function demarrer() {
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.02;
     renderer.setClearColor(0x070607, 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x070607, 0.085);
+    scene.fog = new THREE.FogExp2(0x070607, 0.065);
 
     camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.05, 30);
 
@@ -173,82 +191,66 @@ async function demarrer() {
       mesh.rotation.set(...rotation);
       envScene.add(mesh);
     };
-    panneauEnv(3.2, 2.0, 1.1, [-2.4, 2.4, 1.6], [0.9, 0, 0.5], 2.4, 1.4);
-    panneauEnv(0.35, 0.55, 1.3, [2.8, 2.0, -1.6], [0.8, 0, -0.6], 2.2, 1.6);
-    panneauEnv(1.5, 0.25, 0.15, [-1.8, 0.5, -3.4], [1.3, 0, 0.2], 1.8, 0.5);
+    panneauEnv(1.7, 1.05, 0.55, [-2.4, 2.4, 1.6], [0.9, 0, 0.5], 2.4, 1.4);
+    panneauEnv(0.22, 0.36, 0.8, [2.8, 2.0, -1.6], [0.8, 0, -0.6], 2.2, 1.6);
+    panneauEnv(0.8, 0.14, 0.08, [-1.8, 0.5, -3.4], [1.3, 0, 0.2], 1.8, 0.5);
     scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.55;
     pmrem.dispose();
 
-    const textureLueur = (() => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
-      return new THREE.CanvasTexture(c);
-    })();
-    const creerLueur = (couleur, taille) => {
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: textureLueur,
-          color: couleur,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      sprite.scale.setScalar(taille);
-      sprite.renderOrder = 9;
-      scene.add(sprite);
-      return sprite;
-    };
-    const lueurLampe = creerLueur(0xffc890, 0.34);
-    const lueurProjGauche = creerLueur(0xffbe80, 0.75);
-    const lueurProjDroit = creerLueur(0x9ab8ff, 0.65);
+    /* Bloom doux : les sources chaudes débordent un peu, sans halo dessiné */
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.55, 0.84);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
 
     /* ── Lumières ── */
-    const hemi = new THREE.HemisphereLight(0x46587a, 0x050505, 0.03);
+    const hemi = new THREE.HemisphereLight(0x46587a, 0x050505, 0.02);
     scene.add(hemi);
 
     /* La lampe col-de-cygne : seule source qui projette une ombre */
-    const lampe = new THREE.SpotLight(0xffc38a, 0, 6, THREE.MathUtils.degToRad(64), 0.55, 1.6);
+    const lampe = new THREE.SpotLight(0xffb066, 0, 4.5, THREE.MathUtils.degToRad(58), 0.7, 2);
     lampe.position.set(-0.4, 1.27, 0.04);
     lampe.target.position.set(0.04, 0.9, -0.02);
     lampe.castShadow = true;
-    lampe.shadow.mapSize.set(1024, 1024);
+    lampe.shadow.mapSize.set(2048, 2048);
     lampe.shadow.camera.near = 0.15;
     lampe.shadow.camera.far = 4;
-    lampe.shadow.bias = -0.0015;
-    lampe.shadow.normalBias = 0.012;
-    lampe.shadow.radius = 4;
+    lampe.shadow.bias = -0.0006;
+    lampe.shadow.normalBias = 0.02;
+    lampe.shadow.radius = 5;
     scene.add(lampe, lampe.target);
 
     /* Contre-jour froid, très bas, pour détacher les arêtes */
-    const contre = new THREE.SpotLight(0x6f8fd8, 0, 8, THREE.MathUtils.degToRad(50), 0.7, 1.4);
+    const contre = new THREE.SpotLight(0x6f8fd8, 0, 8, THREE.MathUtils.degToRad(50), 0.75, 2);
     contre.position.set(1.6, 2.3, -1.6);
     contre.target.position.set(-0.1, 0.9, 0.1);
     scene.add(contre, contre.target);
 
     /* Les deux projecteurs du fond */
-    const projGauche = new THREE.SpotLight(0xffb26e, 0, 9, THREE.MathUtils.degToRad(40), 0.65, 1.3);
+    const projGauche = new THREE.SpotLight(0xffb066, 0, 11, THREE.MathUtils.degToRad(25), 0.8, 2);
+    projGauche.castShadow = true;
+    projGauche.shadow.mapSize.set(1024, 1024);
+    projGauche.shadow.camera.near = 0.5;
+    projGauche.shadow.camera.far = 12;
+    projGauche.shadow.bias = -0.002;
+    projGauche.shadow.normalBias = 0.02;
+    projGauche.shadow.radius = 4;
     projGauche.position.set(-0.9, 2.6, -2.08);
     projGauche.target.position.set(0.08, 0.88, 0.12);
     scene.add(projGauche, projGauche.target);
 
-    const projDroit = new THREE.SpotLight(0x9ab8ff, 0, 9, THREE.MathUtils.degToRad(38), 0.7, 1.3);
+    const projDroit = new THREE.SpotLight(0x86aaff, 0, 11, THREE.MathUtils.degToRad(24), 0.85, 2);
     projDroit.position.set(0.9, 2.6, -2.08);
     projDroit.target.position.set(-0.32, 0.9, 0.3);
     scene.add(projDroit, projDroit.target);
 
     /* Faisceaux visibles */
-    const faisceauChaud = creerFaisceau(0xffc48a, 4.4, 1.15);
-    const faisceauFroid = creerFaisceau(0x8fb4ff, 4.4, 1.05);
+    const faisceauChaud = creerFaisceau(0xffb878, 4.2, 0.95);
+    const faisceauFroid = creerFaisceau(0x8fb4ff, 4.2, 0.85);
     scene.add(faisceauChaud, faisceauFroid);
     const posGauche = projGauche.position.clone();
     const posDroite = projDroit.position.clone();
@@ -259,16 +261,189 @@ async function demarrer() {
     const direction = new THREE.Vector3();
     const bas = new THREE.Vector3(0, -1, 0);
 
-    const gltf = await new GLTFLoader().loadAsync('/assets/regie/regie.glb');
+    /* ── Brume : bancs de brouillard au sol et poussière en suspension ── */
+    const BRUIT_GLSL = `
+      float hash21(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float bruit(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+    `;
+    const bancs = [];
+    const creerBanc = (hauteur, base, teinte, echelle, largeur, profondeur) => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTemps: { value: 0 },
+          uOpacite: { value: 0 },
+          uCouleur: { value: new THREE.Color(teinte) },
+          uEchelle: { value: echelle },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTemps;
+          uniform float uOpacite;
+          uniform vec3 uCouleur;
+          uniform float uEchelle;
+          varying vec2 vUv;
+          ${BRUIT_GLSL}
+          void main() {
+            vec2 p = vUv * uEchelle;
+            float n = bruit(p + vec2(uTemps * 0.035, uTemps * 0.018));
+            n = 0.58 * n + 0.3 * bruit(p * 2.1 - vec2(uTemps * 0.022, 0.0));
+            float bord = smoothstep(0.0, 0.24, vUv.x) * smoothstep(0.0, 0.24, 1.0 - vUv.x)
+              * smoothstep(0.0, 0.24, vUv.y) * smoothstep(0.0, 0.24, 1.0 - vUv.y);
+            float a = smoothstep(0.34, 0.88, n) * bord * uOpacite;
+            gl_FragColor = vec4(uCouleur * a, a);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(largeur, profondeur), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(0, hauteur, 0.2);
+      mesh.renderOrder = 5;
+      scene.add(mesh);
+      bancs.push({ mat, base });
+    };
+    creerBanc(0.07, 0.3, 0x40372e, 2.4, 7.5, 5.5);
+    creerBanc(0.24, 0.24, 0x352d27, 1.9, 7.0, 5.0);
+    creerBanc(0.5, 0.17, 0x2a2420, 1.4, 6.5, 4.5);
+    creerBanc(0.92, 0.09, 0x24201d, 1.1, 6.0, 4.0);
+
+    const NB_POUSSIERE = 220;
+    const posPoussiere = new Float32Array(NB_POUSSIERE * 3);
+    const phasePoussiere = new Float32Array(NB_POUSSIERE);
+    for (let i = 0; i < NB_POUSSIERE; i++) {
+      posPoussiere[i * 3] = (Math.random() * 2 - 1) * 1.9;
+      posPoussiere[i * 3 + 1] = 0.12 + Math.random() * 2.5;
+      posPoussiere[i * 3 + 2] = -2.6 + Math.random() * 4.2;
+      phasePoussiere[i] = Math.random();
+    }
+    const geoPoussiere = new THREE.BufferGeometry();
+    geoPoussiere.setAttribute('position', new THREE.BufferAttribute(posPoussiere, 3));
+    geoPoussiere.setAttribute('phase', new THREE.BufferAttribute(phasePoussiere, 1));
+    const matPoussiere = new THREE.ShaderMaterial({
+      uniforms: {
+        uTemps: { value: 0 },
+        uOpacite: { value: 0 },
+        uPixel: { value: renderer.getPixelRatio() },
+        uCouleur: { value: new THREE.Color(0xffc48a) },
+      },
+      vertexShader: `
+        attribute float phase;
+        uniform float uTemps;
+        uniform float uPixel;
+        varying float vPhase;
+        void main() {
+          vPhase = phase;
+          vec3 p = position;
+          p.y += sin(uTemps * 0.24 + phase * 6.283) * 0.17;
+          p.x += sin(uTemps * 0.16 + phase * 11.0) * 0.12;
+          p.z += cos(uTemps * 0.19 + phase * 7.0) * 0.1;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = (16.0 * uPixel) / max(1.0, -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacite;
+        uniform vec3 uCouleur;
+        varying float vPhase;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          float a = smoothstep(0.5, 0.0, d) * uOpacite * (0.3 + 0.7 * fract(vPhase * 7.3));
+          gl_FragColor = vec4(uCouleur * a, a);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const poussiere = new THREE.Points(geoPoussiere, matPoussiere);
+    poussiere.frustumCulled = false;
+    scene.add(poussiere);
+
+    const gltf = await new Promise((resolve, reject) => {
+      new GLTFLoader().load(
+        '/assets/regie/regie.glb',
+        resolve,
+        (evt) => {
+          if (evt.total > 0) majChargement(0.06 + 0.86 * (evt.loaded / evt.total));
+        },
+        reject
+      );
+    });
+    majChargement(0.94);
     const model = gltf.scene;
     scene.add(model);
+    model.updateMatrixWorld(true);
 
-    /* Ombres : tout reçoit, tout projette sauf le sol (qui reçoit seulement) */
+    /* Fusion des meshes statiques par matériau : 539 objets -> une trentaine de lots */
+    const lots = new Map();
+    const aFusionner = [];
     model.traverse((obj) => {
       if (!obj.isMesh) return;
-      obj.receiveShadow = true;
-      obj.castShadow = obj.name !== 'Sol';
+      if (/^Fader_\d+_(Base|Cap|Repere)$/.test(obj.name)) return;
+      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (!mat) return;
+      const cle = mat.name || mat.uuid;
+      if (!lots.has(cle)) lots.set(cle, { mat, geometries: [] });
+      let g = obj.geometry.clone();
+      if (g.index) {
+        const nonIndexe = g.toNonIndexed();
+        g.dispose();
+        g = nonIndexe;
+      }
+      for (const attr of Object.keys(g.attributes)) {
+        if (attr !== 'position' && attr !== 'normal') g.deleteAttribute(attr);
+      }
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.applyMatrix4(obj.matrixWorld);
+      lots.get(cle).geometries.push(g);
+      aFusionner.push(obj);
     });
+    for (const obj of aFusionner) {
+      obj.parent?.remove(obj);
+      obj.geometry.dispose();
+    }
+    const statique = new THREE.Group();
+    statique.name = 'RegieStatique';
+    for (const { mat, geometries } of lots.values()) {
+      const geo = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, mat);
+      if (geometries.length > 1) for (const g of geometries) g.dispose();
+      statique.add(mesh);
+    }
+    scene.add(statique);
+    const racines = [model, statique];
+
+    /* Ombres : tout reçoit, tout projette sauf le sol (qui reçoit seulement) */
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.receiveShadow = true;
+        obj.castShadow = obj.name !== 'Sol' && obj.material?.name !== 'Sol';
+      });
+    }
 
     /* Projection de boîte pour plaquer la texture d'usure sur tout le matériel */
     const uvDeBoite = (geometrie, echelle) => {
@@ -300,11 +475,13 @@ async function demarrer() {
       }
       geometrie.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     };
-    model.traverse((obj) => {
-      if (!obj.isMesh) return;
-      uvDeBoite(obj.geometry, 1.35);
-      obj.geometry.getAttribute('uv').needsUpdate = true;
-    });
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        uvDeBoite(obj.geometry, 1.35);
+        obj.geometry.getAttribute('uv').needsUpdate = true;
+      });
+    }
 
     const usure = await new THREE.TextureLoader().loadAsync('/assets/regie/usure.png');
     usure.wrapS = THREE.RepeatWrapping;
@@ -327,13 +504,15 @@ async function demarrer() {
 
     /* ── Matériaux et objets animés ── */
     const mats = new Map();
-    model.traverse((obj) => {
-      if (!obj.isMesh) return;
-      const list = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of list) {
-        if (m && m.name && !mats.has(m.name)) mats.set(m.name, m);
-      }
-    });
+    for (const racine of racines) {
+      racine.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of list) {
+          if (m && m.name && !mats.has(m.name)) mats.set(m.name, m);
+        }
+      });
+    }
     const capMats = Object.keys(COULEURS).map((nom) => ({ nom, mat: mats.get(`Cap_${nom}`) }));
     const barMats = [...mats.entries()]
       .filter(([nom]) => nom.startsWith('Ecran_Barre_'))
@@ -341,25 +520,11 @@ async function demarrer() {
     const ledMat = mats.get('Led_Blanc');
     const ecranMat = mats.get('Ecran');
     const lentilleMat = mats.get('Lentille');
-    if (lentilleMat) {
-      lentilleMat.emissive.set(0xffc48a);
-      lentilleMat.emissiveIntensity = 0.15;
-    }
-    if (ecranMat) ecranMat.emissiveIntensity = 0.25;
-    if (ledMat) ledMat.emissiveIntensity = 0.4;
 
     appliquerUsure();
-    model.updateMatrixWorld(true);
-    const posLentille = new THREE.Vector3();
-    const placerLueur = (sprite, nomObjet) => {
-      const objet = model.getObjectByName(nomObjet);
-      if (!objet) return;
-      objet.getWorldPosition(posLentille);
-      sprite.position.copy(posLentille);
-    };
-    placerLueur(lueurLampe, 'Lampe_Lentille');
-    placerLueur(lueurProjGauche, 'Projecteur_1_Lentille');
-    placerLueur(lueurProjDroit, 'Projecteur_2_Lentille');
+    /* Les ombres sont figées : seuls quelques faders bougent de quelques centimètres */
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
 
     const faders = [];
     for (let i = 1; i <= 10; i++) {
@@ -391,7 +556,7 @@ async function demarrer() {
     const rendre = (t) => {
       /* La lampe s'allume doucement */
       const lampeNiveau = doux((t - 0.05) / 1.0);
-      lampe.intensity = 4.2 * lampeNiveau;
+      lampe.intensity = 6.0 * lampeNiveau;
 
       /* Faders : montée calme, plus lente que la lumière */
       const niveaux = new Map();
@@ -407,42 +572,51 @@ async function demarrer() {
         if (!mat) continue;
         const niveau = niveaux.get(nom) || 0;
         /* Seuls le rouge et l'ambre s'allument ; les autres restent sourds */
-        mat.emissiveIntensity = ALLUMEES.has(nom) ? 0.18 + niveau * 1.25 : 0.06;
+        if (mat.emissive) mat.emissive.setHex(COULEURS[nom]);
+        mat.emissiveIntensity = ALLUMEES.has(nom) ? 0.1 + niveau * 0.85 : 0.03;
       }
 
       /* Écran : les barres s'allument en cascade, sans scintillement */
       barMats.forEach((mat, i) => {
         const d = 0.35 + (i % 7) * 0.08 + Math.floor(i / 7) * 0.2;
         const p = doux((t - d) / 0.45);
-        mat.emissiveIntensity = 0.12 + p * 1.15;
+        mat.emissiveIntensity = 0.06 + p * 0.95;
       });
-      if (ecranMat) ecranMat.emissiveIntensity = 0.2 + 0.45 * doux((t - 0.2) / 1.4);
-      if (ledMat) ledMat.emissiveIntensity = 0.4 + 0.9 * doux(t / 1.5);
+      if (ecranMat) ecranMat.emissiveIntensity = 0.12 + 0.22 * doux((t - 0.2) / 1.4);
+      if (ledMat) ledMat.emissiveIntensity = 0.15 + 0.7 * doux(t / 1.5);
 
       /* La salle s'allume : le faisceau chaud balaie vers la console */
       const salle = doux((t - 2.35) / 0.8);
       const balayage = ease((t - 2.3) / 1.2);
       cibleBalayage.lerpVectors(departBalayage, cibleChaude, balayage);
       projGauche.target.position.copy(cibleBalayage);
-      projGauche.intensity = 16 * salle;
-      projDroit.intensity = 11 * doux((t - 2.6) / 0.85);
-      contre.intensity = 3.2 * doux((t - 2.2) / 1.5);
-      hemi.intensity = 0.03 + 0.16 * salle;
-      if (lentilleMat) lentilleMat.emissiveIntensity = 0.15 + 6 * salle;
-      lueurLampe.material.opacity = 0.55 * lampeNiveau;
-      lueurProjGauche.material.opacity = 0.7 * salle;
-      lueurProjDroit.material.opacity = 0.55 * doux((t - 2.6) / 0.85);
+      projGauche.intensity = 70 * salle;
+      projDroit.intensity = 50 * doux((t - 2.6) / 0.85);
+      contre.intensity = 9 * doux((t - 2.2) / 1.5);
+      hemi.intensity = 0.02 + 0.08 * salle;
+      if (lentilleMat) lentilleMat.emissiveIntensity = 0.1 + 2.0 * salle;
 
       /* Faisceaux : orientés vers leur cible, opacité pilotée par la salle */
       direction.copy(cibleBalayage).sub(posGauche);
       faisceauChaud.position.copy(posGauche);
       faisceauChaud.quaternion.setFromUnitVectors(bas, direction.clone().normalize());
-      faisceauChaud.material.uniforms.uOpacity.value = 0.62 * salle;
+      faisceauChaud.material.uniforms.uOpacity.value = 0.2 * salle;
 
       direction.copy(cibleFroide).sub(posDroite);
       faisceauFroid.position.copy(posDroite);
       faisceauFroid.quaternion.setFromUnitVectors(bas, direction.clone().normalize());
-      faisceauFroid.material.uniforms.uOpacity.value = 0.32 * doux((t - 2.6) / 0.85);
+      faisceauFroid.material.uniforms.uOpacity.value = 0.1 * doux((t - 2.6) / 0.85);
+
+      /* Brume et poussière : montent avec la lampe puis avec la salle */
+      const ambiance = Math.max(lampeNiveau * 0.5, salle);
+      for (const { mat, base } of bancs) {
+        mat.uniforms.uTemps.value = t;
+        mat.uniforms.uOpacite.value = base * (0.28 + 0.72 * ambiance);
+      }
+      matPoussiere.uniforms.uTemps.value = t;
+      matPoussiere.uniforms.uOpacite.value = 0.1 + 0.45 * ambiance;
+      faisceauChaud.material.uniforms.uTemps.value = t;
+      faisceauFroid.material.uniforms.uTemps.value = t;
 
       /* La caméra lève la tête vers les projecteurs */
       const levee = ease((t - 2.55) / 1.35);
@@ -463,7 +637,7 @@ async function demarrer() {
       if (!horloge.t0) horloge.t0 = maintenant;
       horloge.t = (maintenant - horloge.t0) / 1000;
       rendre(Math.min(horloge.t, DUREE));
-      renderer.render(scene, camera);
+      composer.render();
       if (horloge.t >= DUREE) {
         fini = true;
         window.clearTimeout(echeance);
@@ -480,7 +654,9 @@ async function demarrer() {
     camera.position.copy(camDepart);
     camera.lookAt(cibleDepart);
     rendre(0);
-    renderer.render(scene, camera);
+    composer.render();
+    majChargement(1);
+    voile.classList.add('est-prete');
 
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKey);
