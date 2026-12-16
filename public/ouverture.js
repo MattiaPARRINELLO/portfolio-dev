@@ -38,6 +38,7 @@ function terminer() {
 
 function fermer(vite = false) {
   if (!voile) return terminer();
+  voile.classList.add('est-prete');
   if (vite) voile.style.transitionDuration = '0.18s';
   root.classList.add('ouverture-levee');
   window.setTimeout(terminer, vite ? 200 : 780);
@@ -54,6 +55,10 @@ async function demarrer() {
   let scene;
   let camera;
   let composer;
+  const barre = voile.querySelector('.ouverture__barre');
+  const majChargement = (p) => {
+    if (barre) barre.style.transform = `scaleX(${Math.min(1, Math.max(0.06, p)).toFixed(3)})`;
+  };
   let raf = 0;
   let fini = false;
   let echeance = window.setTimeout(() => finir(true), 9000);
@@ -110,6 +115,7 @@ async function demarrer() {
       uniforms: {
         uColor: { value: new THREE.Color(couleur) },
         uOpacity: { value: 0 },
+        uTemps: { value: 0 },
       },
       vertexShader: `
         varying float vLong;
@@ -128,6 +134,7 @@ async function demarrer() {
       fragmentShader: `
         uniform vec3 uColor;
         uniform float uOpacity;
+        uniform float uTemps;
         varying float vLong;
         varying vec3 vNormale;
         varying vec3 vVue;
@@ -135,7 +142,7 @@ async function demarrer() {
         void main() {
           float bord = pow(abs(dot(normalize(vNormale), normalize(vVue))), 2.4);
           float fuite = smoothstep(0.02, 0.16, vLong) * (1.0 - smoothstep(0.58, 1.0, vLong));
-          float poussiere = 0.78 + 0.22 * sin(vLocal.y * 9.0 + sin(vLocal.x * 6.0) * 1.7) * sin(vLocal.z * 5.0);
+          float poussiere = 0.78 + 0.22 * sin(vLocal.y * 9.0 + sin(vLocal.x * 6.0) * 1.7 + uTemps * 0.6) * sin(vLocal.z * 5.0 + uTemps * 0.3);
           float a = bord * fuite * poussiere * uOpacity;
           gl_FragColor = vec4(uColor * a, a);
         }
@@ -253,7 +260,136 @@ async function demarrer() {
     const direction = new THREE.Vector3();
     const bas = new THREE.Vector3(0, -1, 0);
 
-    const gltf = await new GLTFLoader().loadAsync('/assets/regie/regie.glb');
+    /* ── Brume : bancs de brouillard au sol et poussière en suspension ── */
+    const BRUIT_GLSL = `
+      float hash21(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float bruit(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+    `;
+    const bancs = [];
+    const creerBanc = (hauteur, base, teinte, echelle, largeur, profondeur) => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTemps: { value: 0 },
+          uOpacite: { value: 0 },
+          uCouleur: { value: new THREE.Color(teinte) },
+          uEchelle: { value: echelle },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTemps;
+          uniform float uOpacite;
+          uniform vec3 uCouleur;
+          uniform float uEchelle;
+          varying vec2 vUv;
+          ${BRUIT_GLSL}
+          void main() {
+            vec2 p = vUv * uEchelle;
+            float n = bruit(p + vec2(uTemps * 0.035, uTemps * 0.018));
+            n = 0.58 * n + 0.3 * bruit(p * 2.1 - vec2(uTemps * 0.022, 0.0));
+            float bord = smoothstep(0.0, 0.24, vUv.x) * smoothstep(0.0, 0.24, 1.0 - vUv.x)
+              * smoothstep(0.0, 0.24, vUv.y) * smoothstep(0.0, 0.24, 1.0 - vUv.y);
+            float a = smoothstep(0.34, 0.88, n) * bord * uOpacite;
+            gl_FragColor = vec4(uCouleur * a, a);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(largeur, profondeur), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(0, hauteur, 0.2);
+      mesh.renderOrder = 5;
+      scene.add(mesh);
+      bancs.push({ mat, base });
+    };
+    creerBanc(0.07, 0.3, 0x40372e, 2.4, 7.5, 5.5);
+    creerBanc(0.24, 0.24, 0x352d27, 1.9, 7.0, 5.0);
+    creerBanc(0.5, 0.17, 0x2a2420, 1.4, 6.5, 4.5);
+    creerBanc(0.92, 0.09, 0x24201d, 1.1, 6.0, 4.0);
+
+    const NB_POUSSIERE = 220;
+    const posPoussiere = new Float32Array(NB_POUSSIERE * 3);
+    const phasePoussiere = new Float32Array(NB_POUSSIERE);
+    for (let i = 0; i < NB_POUSSIERE; i++) {
+      posPoussiere[i * 3] = (Math.random() * 2 - 1) * 1.9;
+      posPoussiere[i * 3 + 1] = 0.12 + Math.random() * 2.5;
+      posPoussiere[i * 3 + 2] = -2.6 + Math.random() * 4.2;
+      phasePoussiere[i] = Math.random();
+    }
+    const geoPoussiere = new THREE.BufferGeometry();
+    geoPoussiere.setAttribute('position', new THREE.BufferAttribute(posPoussiere, 3));
+    geoPoussiere.setAttribute('phase', new THREE.BufferAttribute(phasePoussiere, 1));
+    const matPoussiere = new THREE.ShaderMaterial({
+      uniforms: {
+        uTemps: { value: 0 },
+        uOpacite: { value: 0 },
+        uPixel: { value: renderer.getPixelRatio() },
+        uCouleur: { value: new THREE.Color(0xffc48a) },
+      },
+      vertexShader: `
+        attribute float phase;
+        uniform float uTemps;
+        uniform float uPixel;
+        varying float vPhase;
+        void main() {
+          vPhase = phase;
+          vec3 p = position;
+          p.y += sin(uTemps * 0.24 + phase * 6.283) * 0.17;
+          p.x += sin(uTemps * 0.16 + phase * 11.0) * 0.12;
+          p.z += cos(uTemps * 0.19 + phase * 7.0) * 0.1;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = (16.0 * uPixel) / max(1.0, -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacite;
+        uniform vec3 uCouleur;
+        varying float vPhase;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          float a = smoothstep(0.5, 0.0, d) * uOpacite * (0.3 + 0.7 * fract(vPhase * 7.3));
+          gl_FragColor = vec4(uCouleur * a, a);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const poussiere = new THREE.Points(geoPoussiere, matPoussiere);
+    poussiere.frustumCulled = false;
+    scene.add(poussiere);
+
+    const gltf = await new Promise((resolve, reject) => {
+      new GLTFLoader().load(
+        '/assets/regie/regie.glb',
+        resolve,
+        (evt) => {
+          if (evt.total > 0) majChargement(0.06 + 0.86 * (evt.loaded / evt.total));
+        },
+        reject
+      );
+    });
+    majChargement(0.94);
     const model = gltf.scene;
     scene.add(model);
 
@@ -419,6 +555,17 @@ async function demarrer() {
       faisceauFroid.quaternion.setFromUnitVectors(bas, direction.clone().normalize());
       faisceauFroid.material.uniforms.uOpacity.value = 0.1 * doux((t - 2.6) / 0.85);
 
+      /* Brume et poussière : montent avec la lampe puis avec la salle */
+      const ambiance = Math.max(lampeNiveau * 0.5, salle);
+      for (const { mat, base } of bancs) {
+        mat.uniforms.uTemps.value = t;
+        mat.uniforms.uOpacite.value = base * (0.28 + 0.72 * ambiance);
+      }
+      matPoussiere.uniforms.uTemps.value = t;
+      matPoussiere.uniforms.uOpacite.value = 0.1 + 0.45 * ambiance;
+      faisceauChaud.material.uniforms.uTemps.value = t;
+      faisceauFroid.material.uniforms.uTemps.value = t;
+
       /* La caméra lève la tête vers les projecteurs */
       const levee = ease((t - 2.55) / 1.35);
       camera.position.lerpVectors(camDepart, camArrivee, levee);
@@ -456,6 +603,8 @@ async function demarrer() {
     camera.lookAt(cibleDepart);
     rendre(0);
     composer.render();
+    majChargement(1);
+    voile.classList.add('est-prete');
 
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKey);
