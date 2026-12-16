@@ -20,9 +20,11 @@
   const sections = [...document.querySelectorAll('[data-cue]')];
 
   const DEFAULT = { r: 223, g: 232, b: 255 };
+  // Le halo et les faisceaux sont flous par nature : un rendu à mi-résolution
+  // étiré en CSS donne le même flou pour quatre fois moins de pixels à peindre.
+  const ECHELLE = 0.5;
   let width = 0;
   let height = 0;
-  let dpr = 1;
   let frame = 0;
 
   const hexToRgb = (hex) => {
@@ -38,12 +40,11 @@
   const colors = sections.map((section) => hexToRgb(section.dataset.cue));
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(width * ECHELLE);
+    canvas.height = Math.round(height * ECHELLE);
+    ctx.setTransform(ECHELLE, 0, 0, ECHELLE, 0, 0);
   }
 
   // Le titre le plus proche du centre : le halo s'y accroche, puis glisse
