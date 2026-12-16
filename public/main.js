@@ -309,6 +309,49 @@ function initBrouillage() {
   });
 }
 
+/* ── Le pass : les mots montent en vague d'un paragraphe à l'autre ── */
+function initPassMots() {
+  const scene = document.getElementById('pass');
+  if (!scene) return;
+
+  const steps = [...scene.querySelectorAll('.pass-step')];
+  if (!steps.length) return;
+
+  steps.forEach((step) => {
+    let rang = 0;
+
+    for (const noeud of [...step.childNodes]) {
+      if (noeud.nodeType !== Node.TEXT_NODE) continue;
+      const morceaux = (noeud.nodeValue ?? '').split(/(\s+)/);
+      const fragment = document.createDocumentFragment();
+
+      for (const morceau of morceaux) {
+        if (!morceau) continue;
+        if (/^\s+$/.test(morceau)) {
+          fragment.append(morceau);
+          continue;
+        }
+        const mot = document.createElement('span');
+        mot.className = 'pass-mot';
+        mot.style.setProperty('--i', rang);
+        rang += 1;
+        mot.textContent = morceau;
+        fragment.append(mot);
+      }
+
+      noeud.replaceWith(fragment);
+    }
+
+    const lien = step.querySelector('.pass-step__link');
+    if (lien) {
+      lien.classList.add('pass-mot');
+      lien.style.setProperty('--i', rang);
+    }
+  });
+
+  scene.dataset.mots = '';
+}
+
 /* ── Photos : la fiche de chaque image dans une feuille ── */
 function initPhotos() {
   const dialog = document.getElementById('photo-sheet');
@@ -400,6 +443,7 @@ function initContactForm() {
 function init() {
   initMotion();
   initBrouillage();
+  initPassMots();
   initPhotos();
   initContactForm();
 }

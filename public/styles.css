@@ -985,6 +985,44 @@ html.ouverture-en-cours.ouverture-levee .poster__name {
   margin-top: 0.9rem;
 }
 
+/* Le passage d'un temps à l'autre : le texte sort en s'effaçant, le suivant
+   entre mot à mot depuis le bas. Assez court pour être lu sans attendre. */
+@media (prefers-reduced-motion: no-preference) {
+  .pass-scene[data-mots] .pass-step {
+    opacity: 1;
+    transform: none;
+    transition: visibility 0s linear 0.3s;
+  }
+
+  .pass-scene[data-mots][data-step="1"] .pass-step--1,
+  .pass-scene[data-mots][data-step="2"] .pass-step--2,
+  .pass-scene[data-mots][data-step="3"] .pass-step--3 {
+    visibility: visible;
+    transition: visibility 0s linear 0s;
+  }
+
+  .pass-mot {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.55em);
+    transition: opacity 0.16s var(--ease), transform 0.18s var(--ease);
+  }
+
+  .pass-mot.pass-step__link {
+    display: block;
+    width: fit-content;
+  }
+
+  .pass-scene[data-step="1"] .pass-step--1 .pass-mot,
+  .pass-scene[data-step="2"] .pass-step--2 .pass-mot,
+  .pass-scene[data-step="3"] .pass-step--3 .pass-mot {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.5s var(--ease) calc(120ms + var(--i, 0) * 10ms),
+      transform 0.55s var(--ease) calc(120ms + var(--i, 0) * 10ms);
+  }
+}
+
 .pass-scene[data-face="front"] .pass__face--back,
 .pass-scene[data-face="back"] .pass__face--front {
   visibility: hidden;
