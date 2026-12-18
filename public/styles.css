@@ -2927,6 +2927,13 @@ html:has(dialog[open]) .curseur {
     width: fit-content;
   }
 
+  .set__item:has(.set__media[href="/projets/checkmate"]) .set__name,
+  .projet:has(.projet__media[href="/projets/checkmate"]) .projet__name,
+  .project[data-projet="checkmate"] .project__title {
+    view-transition-name: titre-checkmate;
+    width: fit-content;
+  }
+
   .set__item:has(.set__media[href="/projets/gymshark-sync"]) .set__name,
   .projet:has(.projet__media[href="/projets/gymshark-sync"]) .projet__name,
   .project[data-projet="gymshark-sync"] .project__title {
@@ -2935,17 +2942,20 @@ html:has(dialog[open]) .curseur {
   }
 
   ::view-transition-group(titre-backstage),
+  ::view-transition-group(titre-checkmate),
   ::view-transition-group(titre-gymshark) {
     animation-duration: 0.6s;
     animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   ::view-transition-old(titre-backstage),
+  ::view-transition-old(titre-checkmate),
   ::view-transition-old(titre-gymshark) {
     display: none;
   }
 
   ::view-transition-new(titre-backstage),
+  ::view-transition-new(titre-checkmate),
   ::view-transition-new(titre-gymshark) {
     width: 100%;
     height: 100%;
